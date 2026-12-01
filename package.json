@@ -1,0 +1,15 @@
+{
+  "name": "health-coach",
+  "version": "1.0.0",
+  "description": "Calorie, fat and macro health coach",
+  "author": "Sayan Karak",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": { "start": "electron .", "test": "node test.js", "dist": "electron-builder --win --publish never" },
+  "devDependencies": { "electron": "^33.2.0", "electron-builder": "^25.1.8" },
+  "build": {
+    "appId": "com.healthcoach.app", "productName": "Health Coach",
+    "files": ["main.js", "index.html", "core.js", "app.js"], "directories": { "output": "dist" },
+    "win": { "target": ["nsis", "portable"] }
+  }
+}

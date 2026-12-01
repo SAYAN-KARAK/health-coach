@@ -1,0 +1,80 @@
+(function (root) {
+'use strict';
+var ACT = { sed: 1.2, light: 1.375, mod: 1.55, high: 1.725, ath: 1.9 };
+function num(v, d) { v = parseFloat(v); return isFinite(v) ? v : d; }
+function cl(v, a, b) { return Math.min(b, Math.max(a, v)); }
+function clean(p) {
+  p = p || {}; var bf = num(p.bf, 0), tw = num(p.tw, 0);
+  return { age: cl(num(p.age, 25), 14, 90), sex: p.sex === 'f' ? 'f' : 'm', wt: cl(num(p.wt, 70), 30, 250), ht: cl(num(p.ht, 170), 120, 230),
+    bf: bf >= 5 && bf <= 60 ? bf : 0, act: ACT[p.act] ? p.act : 'light', goal: /^(lose|maintain|gain)$/.test(p.goal) ? p.goal : 'lose',
+    rate: cl(num(p.rate, 0.5), 0.1, 1), tw: tw >= 30 ? cl(tw, 30, 250) : 0 };
+}
+function bmr(p) { return p.bf ? 370 + 21.6 * p.wt * (1 - p.bf / 100) : 10 * p.wt + 6.25 * p.ht - 5 * p.age + (p.sex === 'm' ? 5 : -161); }
+function plan(raw) {
+  var p = clean(raw), b = bmr(p), tdee = b * ACT[p.act], dir = p.goal === 'lose' ? -1 : p.goal === 'gain' ? 1 : 0;
+  var rate = Math.min(p.rate, p.wt * (dir > 0 ? 0.005 : 0.01)), floor = p.sex === 'm' ? 1500 : 1200;
+  var kcal = tdee + dir * rate * 1100, limited = false; /* 7700 kcal per kg / 7 days */
+  if (dir < 0 && kcal < floor) { kcal = Math.min(floor, tdee); limited = true; }
+  kcal = Math.round(kcal / 10) * 10;
+  var real = (kcal - tdee) * 7 / 7700;
+  var pro = Math.min(p.wt * (dir === 0 ? 1.4 : 1.8), kcal * 0.35 / 4);
+  var fat = Math.max(p.wt * 0.6, kcal * (dir < 0 ? 0.27 : 0.28) / 9);
+  var carb = Math.max(0, (kcal - pro * 4 - fat * 9) / 4);
+  var m = p.ht / 100, bm = p.wt / (m * m), weeks = null;
+  var mismatch = !!(p.tw && dir !== 0 && (p.tw - p.wt) * dir <= 0);
+  if (p.tw && real && (p.tw - p.wt) * real > 0) weeks = Math.abs(p.tw - p.wt) / Math.abs(real);
+  return { p: p, bmr: Math.round(b), tdee: Math.round(tdee), kcal: kcal, real: real, limited: limited, mismatch: mismatch,
+    pro: Math.round(pro), fat: Math.round(fat), carb: Math.round(carb), fiber: Math.round(kcal * 0.014), water: Math.round(p.wt * 35 / 50) * 50,
+    bmi: bm, bmiCat: bm < 18.5 ? 'Underweight' : bm < 25 ? 'Healthy range' : bm < 30 ? 'Overweight' : 'Obese', weeks: weeks };
+}
+function exKcal(met, min, wt) { return Math.max(0, (met - 1) * wt * min / 60); }
+function totals(log) { return (log || []).reduce(function (a, e) { a.k += e.k; a.f += e.f; a.p += e.p; a.c += e.c; a.fi += e.fi; return a; }, { k: 0, f: 0, p: 0, c: 0, fi: 0 }); }
+function score(pl, t, water, ex) {
+  if (!t.k) return 0;
+  var budget = pl.kcal + 0.5 * ex, dev = Math.abs(t.k / budget - 1), fr = t.f / pl.fat;
+  var s = 40 * cl(1 - Math.max(0, dev - 0.05) / 0.4, 0, 1) + 20 * (fr <= 1 ? 1 : cl(1 - (fr - 1) / 0.5, 0, 1))
+    + 20 * Math.min(1, t.p / pl.pro) + 10 * Math.min(1, t.fi / pl.fiber) + 10 * Math.min(1, water / pl.water);
+  return Math.round(cl(s, 0, 100));
+}
+function trend(ws) {
+  if (!ws || ws.length < 3) return null;
+  var pts = ws.map(function (e) { return { x: Date.parse(e.d + 'T00:00:00Z') / 864e5, y: e.w }; }).filter(function (q) { return isFinite(q.x) && isFinite(q.y); })
+    .sort(function (a, b) { return a.x - b.x; });
+  if (!pts.length) return null;
+  var last = pts[pts.length - 1].x; pts = pts.filter(function (q) { return q.x >= last - 14; });
+  if (pts.length < 3 || last - pts[0].x < 6) return null;
+  var n = pts.length, mx = 0, my = 0, i; for (i = 0; i < n; i++) { mx += pts[i].x; my += pts[i].y; } mx /= n; my /= n;
+  var sxy = 0, sxx = 0; for (i = 0; i < n; i++) { sxy += (pts[i].x - mx) * (pts[i].y - my); sxx += (pts[i].x - mx) * (pts[i].x - mx); }
+  var slope = sxx ? sxy / sxx : 0; return { rate: slope * 7, now: my + slope * (last - mx) };
+}
+function coach(pl, t, x) {
+  var out = [], p = pl.p, budget = pl.kcal + Math.round(0.5 * x.ex), diff = t.k - budget;
+  if (pl.limited) out.push({ t: 'warn', h: 'Your chosen pace would drop below a safe minimum, so the calorie target is capped. Pick a slower weekly rate.' });
+  if (pl.mismatch) out.push({ t: 'warn', h: 'Your target weight does not match your goal (lose or gain). Check both settings.' });
+  if (pl.bmi < 18.5 && p.goal === 'lose') out.push({ t: 'warn', h: 'Your BMI is in the underweight range, so weight loss is not advised. Consider the maintain goal.' });
+  if (x.trend) {
+    var dr = x.trend.rate - pl.real, z = Math.round(Math.abs(dr) * 1100 / 10) * 10;
+    if (Math.abs(dr) > 0.3) out.push({ t: 'info', h: 'Your weight trend is ' + x.trend.rate.toFixed(2) + ' kg/week versus a plan of ' + pl.real.toFixed(2) + '. If this holds for two weeks, ' + (dr > 0 ? 'cut about ' : 'add about ') + z + ' kcal a day.' });
+    else out.push({ t: 'good', h: 'Your weight trend (' + x.trend.rate.toFixed(2) + ' kg/week) is on plan.' });
+  }
+  if (!t.k) { out.push({ t: 'info', h: 'Log your first meal to get coaching for today.' }); return out; }
+  if (diff > 50) {
+    var mins = Math.max(5, Math.ceil(diff * 60 / (2.8 * p.wt) / 5) * 5);
+    out.push({ t: 'warn', h: 'You are ' + Math.round(diff) + ' kcal over today’s budget. A brisk walk of about ' + mins + ' minutes would burn that, but smaller portions at your next meal work better.' });
+  } else if (diff > 0) out.push({ t: 'good', h: 'You have used today’s budget (just ' + Math.round(diff) + ' kcal over). Stick to water or unsweetened tea for the rest of the day.' });
+  else out.push({ t: 'good', h: Math.round(-diff) + ' kcal left in today’s budget. ' + (-diff < 150 ? 'You are nearly there, so stick to water or a light snack.' : 'Spend it on vegetables, fruit, dal or lean protein.') });
+  var fr = t.f * 9 / t.k;
+  if (t.f > pl.fat) out.push({ t: 'warn', h: 'Fat is ' + Math.round(t.f - pl.fat) + ' g over your limit (' + Math.round(fr * 100) + '% of calories). Use less oil, ghee and butter and choose grilled, steamed or baked food.' });
+  else if (fr > 0.35) out.push({ t: 'warn', h: 'Fat is ' + Math.round(fr * 100) + '% of your calories. Aim for 30% or less.' });
+  else out.push({ t: 'good', h: 'Fat is within your limit (' + Math.round(t.f) + ' of ' + pl.fat + ' g).' });
+  if (t.p < 0.6 * pl.pro && t.k > 0.5 * budget) out.push({ t: 'info', h: 'Protein is low (' + Math.round(t.p) + ' of ' + pl.pro + ' g). Add dal, eggs, curd, sprouts or grilled chicken.' });
+  if (t.fi < 0.5 * pl.fiber && t.k > 0.6 * budget) out.push({ t: 'info', h: 'Fibre is low (' + Math.round(t.fi) + ' of ' + pl.fiber + ' g). Add vegetables, fruit, whole grains or pulses.' });
+  if (x.water < 0.5 * pl.water) out.push({ t: 'info', h: 'You have had ' + x.water + ' of ' + pl.water + ' ml of water. Drink more through the day.' });
+  if (x.dinner > 0.4 * t.k) out.push({ t: 'info', h: 'Dinner is ' + Math.round(x.dinner * 100 / t.k) + '% of today’s calories. Shift some to lunch and eat dinner earlier.' });
+  if (x.snack > 0.25 * pl.kcal) out.push({ t: 'info', h: 'Snacks add up to ' + Math.round(x.snack) + ' kcal. Pre-portion them or choose fruit, sprouts or nuts.' });
+  if (diff > 50 || t.f > pl.fat) (x.swaps || []).slice(0, 3).forEach(function (s) { out.push({ t: 'info', h: 'Swap idea: ' + s }); });
+  return out;
+}
+root.Core = { clean: clean, plan: plan, bmr: bmr, exKcal: exKcal, totals: totals, score: score, trend: trend, coach: coach };
+if (typeof module !== 'undefined') module.exports = root.Core;
+})(typeof window !== 'undefined' ? window : globalThis);
