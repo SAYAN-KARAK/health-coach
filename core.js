@@ -27,6 +27,25 @@ function plan(raw) {
     pro: Math.round(pro), fat: Math.round(fat), carb: Math.round(carb), fiber: Math.round(kcal * 0.014), water: Math.round(p.wt * 35 / 50) * 50,
     bmi: bm, bmiCat: bm < 18.5 ? 'Underweight' : bm < 25 ? 'Healthy range' : bm < 30 ? 'Overweight' : 'Obese', weeks: weeks };
 }
+var CUP = 240;
+function toBase(f, qty, unit) {
+  qty = num(qty, 0); if (!(qty > 0)) return 0;
+  if (unit === 'serving') return qty;
+  if (f.u !== 'serving' && unit === f.u) return qty / f.n;
+  if (f.u === 'ml' && unit === 'cup') return qty * CUP / f.n;
+  if (f.u === 'cup' && unit === 'ml') return qty / CUP / f.n;
+  return 0;
+}
+function unitsFor(f) { var a = ['serving']; if (f.u !== 'serving') a.push(f.u); if (f.u === 'ml') a.push('cup'); if (f.u === 'cup') a.push('ml'); return a; }
+function entry(f, qty, unit) {
+  var m = toBase(f, qty, unit); if (!(m > 0) || m > 100) return null; qty = num(qty, 0);
+  var q = Math.round(qty * 100) / 100, tag = unit === 'serving' ? (q === 1 ? '' : ' × ' + q) : ' · ' + q + ' ' + unit;
+  return { fid: f.id, name: f.name + tag, n: 1, k: f.k * m, f: f.f * m, p: f.p * m, c: f.c * m, fi: f.fi * m, swap: f.swap || '' };
+}
+function recipe(es, servings) {
+  if (!es || !es.length) return null; var s = cl(num(servings, 1), 1, 50), t = totals(es);
+  return { k: t.k / s, f: t.f / s, p: t.p / s, c: t.c / s, fi: t.fi / s };
+}
 function exKcal(met, min, wt) { return Math.max(0, (met - 1) * wt * min / 60); }
 function totals(log) { return (log || []).reduce(function (a, e) { a.k += e.k; a.f += e.f; a.p += e.p; a.c += e.c; a.fi += e.fi; return a; }, { k: 0, f: 0, p: 0, c: 0, fi: 0 }); }
 function score(pl, t, water, ex) {
@@ -75,6 +94,6 @@ function coach(pl, t, x) {
   if (diff > 50 || t.f > pl.fat) (x.swaps || []).slice(0, 3).forEach(function (s) { out.push({ t: 'info', h: 'Swap idea: ' + s }); });
   return out;
 }
-root.Core = { clean: clean, plan: plan, bmr: bmr, exKcal: exKcal, totals: totals, score: score, trend: trend, coach: coach };
+root.Core = { toBase: toBase, unitsFor: unitsFor, entry: entry, recipe: recipe, clean: clean, plan: plan, bmr: bmr, exKcal: exKcal, totals: totals, score: score, trend: trend, coach: coach };
 if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);

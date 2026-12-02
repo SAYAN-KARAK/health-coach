@@ -1,23 +1,6 @@
 (function () {
 'use strict';
 var C = window.Core, $ = function (i) { return document.getElementById(i); };
-// name, kcal, fat, protein, carbs, fibre, unit, swap idea
-var F = [
-['Chapati / roti',100,3,3,18,3,'1 medium'],['Steamed rice',205,0.4,4,45,0.6,'1 cup','Keep rice to one cup and add more dal or vegetables.'],
-['Dal',180,5,10,25,6,'1 cup'],['Paneer curry',320,24,14,10,2,'1 cup','Swap paneer curry for dal or a tofu and vegetable curry to save about 15 g fat.'],
-['Chicken curry',300,17,28,8,2,'1 cup'],['Grilled chicken breast',165,3.6,31,0,0,'100 g'],['Boiled egg',78,5,6,0.6,0,'1 egg'],
-['Omelette (2 eggs, oil)',190,15,13,1,0,'1 omelette','Make the omelette with one yolk and a teaspoon of oil, and add vegetables.'],
-['Idli',130,0.5,4,28,1,'2 pieces'],['Dosa (plain)',170,4,4,29,1,'1 dosa'],['Paratha',260,12,5,33,3,'1 paratha','Swap a paratha for a dry roti to save about 160 kcal and 9 g fat.'],
-['Poha',250,8,5,40,3,'1 cup'],['Oats with milk',220,6,9,32,4,'1 bowl'],['Bread',80,1,3,15,1,'1 slice'],['Peanut butter',95,8,4,3,1,'1 tbsp'],
-['Samosa',260,17,4,24,3,'1 piece','Swap a fried samosa for roasted chana or a fruit to save about 200 kcal.'],['Biryani',500,20,20,62,3,'1 plate','Halve the biryani portion and add raita and salad.'],
-['Pizza',285,10,12,36,2,'1 slice','Limit pizza to one or two slices and add a side salad.'],['Burger',500,26,25,40,2,'1 burger','Swap a burger for a grilled chicken sandwich.'],
-['French fries',365,17,4,48,4,'medium','Swap fries for a baked potato or a salad to save about 15 g fat.'],['Chips / namkeen',150,10,2,15,1,'small pack','Swap packet snacks for a handful of nuts or roasted makhana.'],
-['Biscuits',90,4,1,13,0.5,'2 pieces'],['Almonds',70,6,2.6,2.5,1.5,'10 nuts'],['Mixed vegetable salad',60,2,2,10,3,'1 bowl'],['Sprouts',100,1,7,18,6,'1 cup'],
-['Banana',105,0.4,1.3,27,3,'1 medium'],['Apple',95,0.3,0.5,25,4,'1 medium'],['Milk (full cream)',150,8,8,12,0,'1 glass'],['Curd / yoghurt',100,4,8,8,0,'1 cup'],
-['Tea with milk and sugar',60,2,2,9,0,'1 cup','Halve the sugar in tea and coffee, or use toned milk.'],['Coffee with milk and sugar',80,3,3,10,0,'1 cup','Halve the sugar in tea and coffee, or use toned milk.'],
-['Soft drink',140,0,0,39,0,'1 can','Swap soft drinks for water, lemon soda or unsweetened tea to save about 140 kcal.'],['Ice cream',140,7,2,16,0,'1 scoop','Keep ice cream to one small scoop, or choose fruit.'],
-['Gulab jamun',150,6,2,22,0.5,'1 piece','Keep sweets to one piece, after a meal.']
-];
 var EX = [['Walking (brisk)',3.8],['Jogging',7],['Cycling',6.8],['Swimming',6],['Strength training',5],['Yoga',2.8],['Sports or play',7],['HIIT',8],['Housework',3.3]];
 var KEY = 'healthcoach-v2';
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -26,8 +9,8 @@ function cl(v, a, b) { return Math.min(b, Math.max(a, v)); }
 function nv(id, d) { var v = parseFloat($(id).value); return isFinite(v) ? v : d; }
 function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function load() {
-  var d = { v: 2, p: { age: 25, sex: 'm', wt: 70, ht: 170, bf: '', act: 'light', goal: 'lose', rate: 0.5, tw: '' }, days: {}, ws: [] };
-  try { var o = JSON.parse(localStorage.getItem(KEY)); if (o && o.v === 2) { Object.assign(d.p, o.p || {}); d.days = o.days || {}; d.ws = Array.isArray(o.ws) ? o.ws : []; } } catch (e) {}
+  var d = { v: 3, custom: [], fav: [], p: { age: 25, sex: 'm', wt: 70, ht: 170, bf: '', act: 'light', goal: 'lose', rate: 0.5, tw: '' }, days: {}, ws: [] };
+  try { var o = JSON.parse(localStorage.getItem(KEY)); if (o && (o.v === 2 || o.v === 3)) { d.custom = Array.isArray(o.custom) ? o.custom : []; d.fav = Array.isArray(o.fav) ? o.fav : []; Object.assign(d.p, o.p || {}); d.days = o.days || {}; d.ws = Array.isArray(o.ws) ? o.ws : []; } } catch (e) {}
   return d;
 }
 var S = load();
@@ -38,7 +21,6 @@ function save() {
 }
 function day() { var t = ymd(new Date()); var d = S.days[t] || (S.days[t] = { log: [], water: 0, ex: [] }); d.log = d.log || []; d.ex = d.ex || []; d.water = d.water || 0; return d; }
 
-F.forEach(function (f, i) { var o = document.createElement('option'); o.value = i; o.textContent = f[0] + ' (' + f[6] + ', ' + f[1] + ' kcal)'; $('food').appendChild(o); });
 EX.forEach(function (x, i) { var o = document.createElement('option'); o.value = i; o.textContent = x[0]; $('ex').appendChild(o); });
 var PK = ['age', 'sex', 'wt', 'ht', 'bf', 'act', 'goal', 'rate', 'tw'];
 PK.forEach(function (k) {
@@ -47,18 +29,89 @@ PK.forEach(function (k) {
   $(k).addEventListener('change', function () { var c = C.clean(S.p); S.p.bf = c.bf || ''; S.p.tw = c.tw || ''; ['age', 'wt', 'ht', 'rate'].forEach(function (q) { S.p[q] = c[q]; }); PK.forEach(function (q) { $(q).value = S.p[q]; }); save(); render(); });
 });
 
+var DBF = window.FOODS.map(function (a, i) { return { id: 'b' + i, name: a[0], cat: a[1], n: a[2], u: a[3], k: a[4], f: a[5], p: a[6], c: a[7], fi: a[8], swap: a[9] || '' }; });
+var CATS = ['All', 'Indian', 'Bengali', 'Chinese', 'Western', 'Snacks & drinks', 'Fruit & basics', 'My foods', 'Recipes'], UL = { serving: 'serving(s)', g: 'grams', ml: 'ml', cup: 'cups', pc: 'pieces' };
+var RB = { ings: [] };
+function r1(n) { return Math.round(n * 10) / 10; }
+function allFoods() { return DBF.concat(S.custom); }
+function byId(id) { var a = allFoods(); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
+function lab(f) { return f.u === 'serving' ? '1 serving' : f.n + ' ' + { pc: 'pc', cup: 'cup', g: 'g', ml: 'ml' }[f.u]; }
+function safeImg(s) { return typeof s === 'string' && s.length < 60000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s); }
+function th(f) { return f && safeImg(f.img) ? '<img class="th" src="' + f.img + '" alt="">' : ''; }
+function thumb(e) { return e.fid ? th(byId(e.fid)) : ''; }
+function opts(sel, items, keep) { var h = ''; items.forEach(function (x) { h += '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>'; }); sel.innerHTML = h; if (keep && items.some(function (x) { return x[0] === keep; })) sel.value = keep; }
+function fillUnits(selId, foodId) { var f = byId($(foodId).value), cur = $(selId).value; opts($(selId), f ? C.unitsFor(f).map(function (u) { return [u, UL[u]]; }) : [], cur); }
+function fillFoods() {
+  var q = $('fq').value.trim().toLowerCase(), c = $('fc').value || 'All', list = allFoods().sort(function (a, b) { return a.name.localeCompare(b.name); });
+  opts($('food'), list.filter(function (f) { return (c === 'All' || f.cat === c) && (!q || f.name.toLowerCase().indexOf(q) >= 0); }).map(function (f) { return [f.id, f.name + ' (' + lab(f) + ', ' + r(f.k) + ' kcal)']; }), $('food').value);
+  if (!$('food').value && $('food').options.length) $('food').selectedIndex = 0;
+  opts($('ri'), list.map(function (f) { return [f.id, f.name]; }), $('ri').value);
+  fillUnits('unit', 'food'); fillUnits('ru', 'ri'); prev();
+}
+function prev() {
+  var f = byId($('food').value); if (!f) { $('prev').innerHTML = '<div class="e">No foods match your search.</div>'; return; }
+  var m = C.toBase(f, nv('qty', 0), $('unit').value);
+  $('prev').innerHTML = th(f) + '<div><b>' + esc(f.name) + '</b><br><small>' + esc(f.cat) + ' · serving ' + lab(f) + ': ' + r(f.k) + ' kcal, ' + r1(f.f) + ' g fat, ' + r1(f.p) + ' g protein</small><br>This entry: <b>' + r(f.k * m) + ' kcal</b> · ' + r1(f.f * m) + ' g fat</div>';
+}
+function withImg(inp, cb) {
+  var file = inp.files && inp.files[0]; if (!file || !/^image\//.test(file.type)) { cb(''); return; }
+  var rd = new FileReader(); rd.onerror = function () { cb(''); };
+  rd.onload = function () { var im = new Image(); im.onerror = function () { cb(''); };
+    im.onload = function () { var s = Math.min(1, 160 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(im.width * s)); cv.height = Math.max(1, Math.round(im.height * s));
+      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); var u = ''; try { u = cv.toDataURL('image/jpeg', 0.7); } catch (e) {} cb(u); };
+    im.src = rd.result; };
+  rd.readAsDataURL(file);
+}
+function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+CATS.forEach(function (c) { var o = document.createElement('option'); o.value = c; o.textContent = c; $('fc').appendChild(o); });
+$('fq').addEventListener('input', fillFoods); $('fc').addEventListener('change', fillFoods);
+$('food').addEventListener('change', function () { fillUnits('unit', 'food'); prev(); }); $('qty').addEventListener('input', prev); $('unit').addEventListener('change', prev);
+$('ri').addEventListener('change', function () { fillUnits('ru', 'ri'); });
 $('add').onclick = function () {
-  var f = F[+$('food').value], n = cl(nv('qty', 1), 0.25, 20); if (!f) return;
-  day().log.push({ meal: $('meal').value, name: f[0], n: n, k: f[1] * n, f: f[2] * n, p: f[3] * n, c: f[4] * n, fi: f[5] * n, swap: f[7] || '' });
+  var f = byId($('food').value); if (!f) return; var e = C.entry(f, nv('qty', 0), $('unit').value);
+  if (!e) { $('qty').focus(); return; } e.meal = $('meal').value; day().log.push(e); save(); render();
+};
+$('cs').onclick = function () {
+  var nm = $('cn').value.trim().slice(0, 60), k = nv('ck', -1), n = nv('cnn', 0), u = $('cu').value, g = function (id) { return cl(nv(id, 0), 0, 1000); };
+  if (!nm || !(k >= 0) || (u !== 'serving' && !(n > 0))) { $('cn').focus(); return; }
+  withImg($('cimg'), function (img) {
+    S.custom.push({ id: uid('c'), name: nm, cat: 'My foods', n: u === 'serving' ? 1 : n, u: u, k: Math.min(k, 5000), f: g('cf'), p: g('cp'), c: g('cc'), fi: g('cb'), swap: '', img: img });
+    ['cn', 'ck', 'cf', 'cp', 'cc', 'cb', 'cimg'].forEach(function (i) { $(i).value = ''; }); save(); fillFoods(); render();
+  });
+};
+$('rai').onclick = function () {
+  var f = byId($('ri').value); if (!f) return; var e = C.entry(f, nv('rq', 0), $('ru').value);
+  if (!e || RB.ings.length >= 40) { $('rq').focus(); return; } RB.ings.push(e); render();
+};
+$('rsv').onclick = function () {
+  var nm = $('rn').value.trim().slice(0, 60), t = C.recipe(RB.ings, nv('rs', 1));
+  if (!nm || !t) { (nm ? $('ri') : $('rn')).focus(); return; }
+  withImg($('rimg'), function (img) {
+    S.custom.push({ id: uid('c'), name: nm, cat: 'Recipes', n: 1, u: 'serving', k: t.k, f: t.f, p: t.p, c: t.c, fi: t.fi, swap: '', img: img });
+    RB.ings = []; $('rn').value = ''; $('rimg').value = ''; save(); fillFoods(); render();
+  });
+};
+$('fsv').onclick = function () {
+  var nm = $('fmn').value.trim().slice(0, 40), items = day().log.filter(function (e) { return e.meal === $('fm').value; });
+  if (!nm || !items.length || S.fav.length >= 50) { $('fmn').focus(); return; }
+  S.fav.push({ id: uid('m'), name: nm, items: items.map(function (e) { var c = Object.assign({}, e); delete c.meal; return c; }) }); $('fmn').value = ''; save(); render();
+};
+function renderLists() {
+  $('clist').innerHTML = S.custom.length ? S.custom.map(function (f) { return '<div class="it"><div>' + th(f) + esc(f.name) + '<br><small>' + esc(f.cat) + ' · ' + lab(f) + ' · ' + r(f.k) + ' kcal</small></div><button class="g" data-i="' + esc(f.id) + '" aria-label="Delete ' + esc(f.name) + '">Delete</button></div>'; }).join('') : '<div class="e">No custom foods or recipes yet.</div>';
+  $('rl').innerHTML = RB.ings.map(function (e, i) { return '<div class="it"><div>' + esc(e.name) + '<br><small>' + r(e.k) + ' kcal</small></div><button class="g" data-i="' + i + '" aria-label="Remove ' + esc(e.name) + '">Remove</button></div>'; }).join('');
+  var t = C.recipe(RB.ings, nv('rs', 1)); $('rt').textContent = t ? 'Per serving: ' + r(t.k) + ' kcal · ' + r1(t.f) + ' g fat · ' + r1(t.p) + ' g protein · ' + r1(t.c) + ' g carbs' : 'Add ingredients to see the nutrition per serving.';
+  $('fl').innerHTML = S.fav.length ? S.fav.map(function (m) { return '<div class="it"><div>' + esc(m.name) + '<br><small>' + m.items.length + ' items · ' + r(kc(m.items)) + ' kcal</small></div><div><button class="s" data-a="add" data-i="' + esc(m.id) + '">Add</button><button class="g" data-a="del" data-i="' + esc(m.id) + '" aria-label="Delete ' + esc(m.name) + '">Delete</button></div></div>'; }).join('') : '<div class="e">No saved meals yet.</div>';
+}
+$('rs').addEventListener('input', renderLists);
+$('clist').addEventListener('click', function (ev) { var b = ev.target.closest('button[data-i]'); if (!b) return; var id = b.getAttribute('data-i'); S.custom = S.custom.filter(function (f) { return f.id !== id; }); save(); fillFoods(); render(); });
+$('rl').addEventListener('click', function (ev) { var b = ev.target.closest('button[data-i]'); if (!b) return; RB.ings.splice(+b.getAttribute('data-i'), 1); render(); });
+$('fl').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button[data-i]'); if (!b) return; var id = b.getAttribute('data-i');
+  if (b.getAttribute('data-a') === 'del') S.fav = S.fav.filter(function (m) { return m.id !== id; });
+  else S.fav.forEach(function (m) { if (m.id === id) m.items.forEach(function (it) { day().log.push(Object.assign({}, it, { meal: $('meal').value })); }); });
   save(); render();
-};
-$('addc').onclick = function () {
-  var nm = $('cn').value.trim().slice(0, 60), k = nv('ck', 0);
-  if (!nm || !(k > 0)) { $('cn').focus(); return; }
-  var g = function (id) { return cl(nv(id, 0), 0, 1000); };
-  day().log.push({ meal: $('meal').value, name: nm, n: 1, k: Math.min(k, 5000), f: g('cf'), p: g('cp'), c: g('cc'), fi: g('cb'), swap: '' });
-  ['cn', 'ck', 'cf', 'cp', 'cc', 'cb'].forEach(function (i) { $(i).value = ''; }); save(); render();
-};
+});
+
 $('wp').onclick = function () { var d = day(); d.water = Math.min(10000, d.water + 250); save(); render(); };
 $('wm').onclick = function () { var d = day(); d.water = Math.max(0, d.water - 250); save(); render(); };
 $('adde').onclick = function () {
@@ -108,11 +161,12 @@ function render() {
     var items = []; d.log.forEach(function (e, j) { if (e.meal === m) items.push([e, j]); });
     var s = C.totals(items.map(function (q) { return q[0]; }));
     lg += '<div class="mh">' + m + '<span>' + r(s.k) + ' kcal · ' + r(s.f) + ' g fat</span></div>' + (items.length ? '' : '<div class="e">Nothing logged yet.</div>');
-    items.forEach(function (q) { var e = q[0]; lg += '<div class="it"><div>' + esc(e.name) + (e.n !== 1 ? ' × ' + e.n : '') + '<br><small>' + r(e.k) + ' kcal · ' + r(e.f) + ' g fat</small></div><button class="g" data-t="f" data-i="' + q[1] + '" aria-label="Remove ' + esc(e.name) + '">Remove</button></div>'; });
+    items.forEach(function (q) { var e = q[0]; lg += '<div class="it"><div>' + thumb(e) + esc(e.name) + (e.n !== 1 ? ' × ' + e.n : '') + '<br><small>' + r(e.k) + ' kcal · ' + r(e.f) + ' g fat</small></div><button class="g" data-t="f" data-i="' + q[1] + '" aria-label="Remove ' + esc(e.name) + '">Remove</button></div>'; });
   });
   if (d.ex.length) lg += '<div class="mh">Exercise<span>' + r(exk) + ' kcal burned</span></div>';
   d.ex.forEach(function (e, j) { lg += '<div class="it"><div>' + esc(e.name) + ' · ' + e.min + ' min<br><small>' + r(e.k) + ' kcal</small></div><button class="g" data-t="e" data-i="' + j + '" aria-label="Remove ' + esc(e.name) + '">Remove</button></div>'; });
   $('log').innerHTML = lg;
+  renderLists();
 }
 $('log').addEventListener('click', function (ev) {
   var b = ev.target.closest('button[data-i]'); if (!b) return;
@@ -121,5 +175,6 @@ $('log').addEventListener('click', function (ev) {
 var cur = ymd(new Date());
 setInterval(function () { if (ymd(new Date()) !== cur) { cur = ymd(new Date()); render(); } }, 60000);
 window.addEventListener('focus', function () { cur = ymd(new Date()); render(); });
+fillFoods();
 render();
 })();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:">
 <title>Health Coach</title>
 <style>
 :root{--bg:#EEF4EF;--sf:#fff;--ink:#16302A;--mute:#5B7068;--line:#D3E0D8;--ok:#2E8B57;--fat:#C27C00;--bad:#CF4455;--pro:#3A72B8;--car:#7C5CB5;--soft:#E3EEE7}
@@ -40,6 +40,7 @@ button.s{background:var(--soft);color:var(--ink)}
 .it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;font-size:14px}.it small{color:var(--mute)}
 .e{color:var(--mute);font-size:13px;padding:4px 0}.note{font-size:12px;color:var(--mute);margin-top:8px}
 details summary{cursor:pointer;font-weight:600;margin:8px 0}
+select[size]{min-height:132px;padding:4px}.prev{display:flex;gap:10px;align-items:center;margin:8px 0;font-size:14px}.prev img{width:56px;height:56px;border-radius:10px;object-fit:cover}.th{width:28px;height:28px;border-radius:6px;object-fit:cover;vertical-align:middle;margin-right:8px}input[type=file]{padding:6px}
 </style>
 </head>
 <body>
@@ -61,15 +62,31 @@ details summary{cursor:pointer;font-weight:600;margin:8px 0}
 <p class="note">Uses Mifflin–St Jeor, or Katch–McArdle when body fat is entered. Estimates only, not medical advice.</p></section>
 
 <section class="card"><h2>Add food</h2>
+<div class="row"><div style="grid-column:span 2"><label for="fq">Search foods</label><input id="fq" type="search" placeholder="e.g. dal, momo, macher jhol"></div><div><label for="fc">Category</label><select id="fc"></select></div></div>
+<label for="food">Results</label><select id="food" size="6"></select>
+<div class="prev" id="prev" aria-live="polite"></div>
 <div class="row"><div><label for="meal">Meal</label><select id="meal"><option>Breakfast</option><option>Lunch</option><option>Snacks</option><option>Dinner</option></select></div>
-<div style="grid-column:span 2"><label for="food">Food</label><select id="food"></select></div>
-<div><label for="qty">Servings</label><input id="qty" type="number" min="0.25" step="0.25" value="1"></div></div>
-<button id="add">Add food</button>
-<details><summary>Enter your own food</summary>
-<div class="row"><div><label for="cn">Name</label><input id="cn" maxlength="60"></div><div><label for="ck">Calories</label><input id="ck" type="number" min="0"></div>
-<div><label for="cf">Fat (g)</label><input id="cf" type="number" min="0"></div><div><label for="cp">Protein (g)</label><input id="cp" type="number" min="0"></div>
-<div><label for="cc">Carbs (g)</label><input id="cc" type="number" min="0"></div><div><label for="cb">Fibre (g)</label><input id="cb" type="number" min="0"></div></div>
-<button id="addc">Add custom food</button></details></section>
+<div><label for="qty">Amount</label><input id="qty" type="number" min="0" step="any" value="1"></div><div><label for="unit">Unit</label><select id="unit"></select></div></div>
+<button id="add">Add food</button></section>
+
+<section class="card"><h2>Create your own food</h2>
+<div class="row"><div style="grid-column:span 2"><label for="cn">Name</label><input id="cn" maxlength="60"></div><div><label for="cnn">Serving size</label><input id="cnn" type="number" min="0" step="any" value="100"></div>
+<div><label for="cu">Unit</label><select id="cu"><option value="g">grams</option><option value="ml">ml</option><option value="pc">pieces</option><option value="cup">cups</option><option value="serving">1 serving</option></select></div></div>
+<div class="row"><div><label for="ck">Calories</label><input id="ck" type="number" min="0"></div><div><label for="cf">Fat (g)</label><input id="cf" type="number" min="0"></div><div><label for="cp">Protein (g)</label><input id="cp" type="number" min="0"></div><div><label for="cc">Carbs (g)</label><input id="cc" type="number" min="0"></div><div><label for="cb">Fibre (g)</label><input id="cb" type="number" min="0"></div></div>
+<div class="row"><div style="grid-column:span 2"><label for="cimg">Photo (optional)</label><input id="cimg" type="file" accept="image/*"></div></div>
+<button id="cs">Save food</button><p class="note">Enter the nutrition for the serving size above, for example per 100 g.</p><div id="clist"></div></section>
+
+<section class="card"><h2>Recipe builder</h2>
+<div class="row"><div style="grid-column:span 2"><label for="rn">Recipe name</label><input id="rn" maxlength="60"></div><div><label for="rs">Makes (servings)</label><input id="rs" type="number" min="1" max="50" value="2"></div></div>
+<div class="row"><div style="grid-column:span 2"><label for="ri">Ingredient</label><select id="ri"></select></div><div><label for="rq">Amount</label><input id="rq" type="number" min="0" step="any" value="1"></div><div><label for="ru">Unit</label><select id="ru"></select></div></div>
+<button class="s" id="rai">Add ingredient</button><div id="rl"></div><div id="rt" class="note"></div>
+<div class="row" style="margin-top:10px"><div style="grid-column:span 2"><label for="rimg">Photo (optional)</label><input id="rimg" type="file" accept="image/*"></div></div>
+<button id="rsv">Save recipe</button></section>
+
+<section class="card"><h2>Saved meals</h2>
+<div class="row" style="align-items:end"><div><label for="fm">Save meal from</label><select id="fm"><option>Breakfast</option><option>Lunch</option><option>Snacks</option><option>Dinner</option></select></div>
+<div><label for="fmn">Name</label><input id="fmn" maxlength="40" placeholder="e.g. My usual breakfast"></div><button id="fsv">Save meal</button></div>
+<div id="fl"></div><p class="note">Add puts a saved meal into the meal chosen under Add food.</p></section>
 
 <section class="card"><h2>Water and exercise</h2>
 <div class="row" style="align-items:end"><button class="s" id="wm">− 250 ml</button><button id="wp">+ 250 ml</button><div class="e" id="wl"></div></div>
@@ -91,6 +108,7 @@ details summary{cursor:pointer;font-weight:600;margin:8px 0}
 </div></div>
 </main>
 <script src="core.js"></script>
+<script src="foods.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

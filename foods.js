@@ -1,0 +1,27 @@
+// name, category, serving amount, unit (g/ml/pc/cup/serving), kcal, fat g, protein g, carbs g, fibre g, optional swap idea
+window.FOODS = [
+['Chapati / roti','Indian',1,'pc',100,3,3,18,3],['Steamed rice','Indian',1,'cup',205,0.4,4,45,0.6,'Keep rice to one cup and add more dal or vegetables.'],
+['Dal','Indian',1,'cup',180,5,10,25,6],['Paneer curry','Indian',1,'cup',320,24,14,10,2,'Swap paneer curry for dal or a tofu and vegetable curry to save about 15 g fat.'],
+['Chicken curry','Indian',1,'cup',300,17,28,8,2],['Idli','Indian',2,'pc',130,0.5,4,28,1],['Dosa (plain)','Indian',1,'pc',170,4,4,29,1],
+['Paratha','Indian',1,'pc',260,12,5,33,3,'Swap a paratha for a dry roti to save about 160 kcal and 9 g fat.'],['Poha','Indian',1,'cup',250,8,5,40,3],
+['Biryani (1 plate)','Indian',1,'serving',500,20,20,62,3,'Halve the biryani portion and add raita and salad.'],['Samosa','Indian',1,'pc',260,17,4,24,3,'Swap a fried samosa for roasted chana or a fruit to save about 200 kcal.'],
+['Rajma curry','Indian',1,'cup',230,7,12,32,9],['Chole','Indian',1,'cup',270,9,12,38,10],['Upma','Indian',1,'cup',220,7,5,34,3],['Aloo gobi','Indian',1,'cup',150,8,3,17,4],
+['Tandoori chicken','Indian',100,'g',150,6,22,3,0.5],['Sprouts','Indian',1,'cup',100,1,7,18,6],['Curd / yoghurt','Indian',1,'cup',100,4,8,8,0],
+['Macher jhol (fish curry)','Bengali',1,'cup',220,12,22,5,1],['Luchi','Bengali',1,'pc',110,6,2,12,0.5,'Swap luchi for roti to save about 8 g fat each.'],['Aloo posto','Bengali',1,'cup',260,17,5,22,3],
+['Shukto','Bengali',1,'cup',120,6,3,14,4],['Khichuri','Bengali',1,'cup',250,8,9,36,4],['Jhalmuri','Bengali',1,'cup',150,5,4,24,3],['Mishti doi',"Bengali",100,'g',130,4,4,20,0],
+['Rosogolla','Bengali',1,'pc',125,1,3,28,0,'Keep sweets to one piece, after a meal.'],['Sandesh','Bengali',1,'pc',80,3,3,10,0],
+['Veg fried rice','Chinese',1,'cup',240,8,5,38,2],['Hakka noodles','Chinese',1,'cup',300,10,7,46,3],['Chicken manchurian','Chinese',1,'cup',330,18,20,22,2,'Swap manchurian for steamed momos or clear soup to save about 15 g fat.'],
+['Veg momos (steamed)','Chinese',5,'pc',200,5,6,32,2],['Chilli chicken','Chinese',1,'cup',310,18,24,12,1],['Hot and sour soup','Chinese',1,'cup',90,3,5,11,1],['Spring roll','Chinese',1,'pc',150,8,3,17,1],
+['Pizza','Western',1,'pc',285,10,12,36,2,'Limit pizza to one or two slices and add a side salad.'],['Burger','Western',1,'serving',500,26,25,40,2,'Swap a burger for a grilled chicken sandwich.'],
+['French fries (medium)','Western',1,'serving',365,17,4,48,4,'Swap fries for a baked potato or a salad to save about 15 g fat.'],['Grilled chicken breast','Western',100,'g',165,3.6,31,0,0],
+['Pasta in white sauce','Western',1,'cup',380,16,12,44,2],['Veg sandwich','Western',1,'pc',250,10,8,32,3],['Omelette (2 eggs, oil)','Western',1,'serving',190,15,13,1,0,'Make the omelette with one yolk and a teaspoon of oil, and add vegetables.'],
+['Oats with milk','Western',1,'serving',220,6,9,32,4],['Cornflakes with milk','Western',1,'serving',220,4,7,40,2],['Bread slice','Western',1,'pc',80,1,3,15,1],['Peanut butter','Western',16,'g',95,8,4,3,1],['Caesar salad','Western',1,'serving',330,26,10,12,3],
+['Chips / namkeen (small pack)','Snacks & drinks',1,'serving',150,10,2,15,1,'Swap packet snacks for a handful of nuts or roasted makhana.'],['Biscuits','Snacks & drinks',2,'pc',90,4,1,13,0.5],['Almonds','Snacks & drinks',10,'pc',70,6,2.6,2.5,1.5],
+['Popcorn (plain)','Snacks & drinks',1,'cup',30,0.4,1,6,1],['Dark chocolate','Snacks & drinks',20,'g',120,8,1.5,9,2],['Tea with milk and sugar','Snacks & drinks',150,'ml',60,2,2,9,0,'Halve the sugar in tea and coffee, or use toned milk.'],
+['Coffee with milk and sugar','Snacks & drinks',150,'ml',80,3,3,10,0,'Halve the sugar in tea and coffee, or use toned milk.'],['Soft drink','Snacks & drinks',330,'ml',140,0,0,39,0,'Swap soft drinks for water, lemon soda or unsweetened tea to save about 140 kcal.'],
+['Fruit juice','Snacks & drinks',240,'ml',110,0,1,26,0.5],['Milk (full cream)','Snacks & drinks',240,'ml',150,8,8,12,0],['Ice cream (1 scoop)','Snacks & drinks',1,'serving',140,7,2,16,0,'Keep ice cream to one small scoop, or choose fruit.'],
+['Gulab jamun','Snacks & drinks',1,'pc',150,6,2,22,0.5,'Keep sweets to one piece, after a meal.'],
+['Boiled egg','Fruit & basics',1,'pc',78,5,6,0.6,0],['Banana','Fruit & basics',1,'pc',105,0.4,1.3,27,3],['Apple','Fruit & basics',1,'pc',95,0.3,0.5,25,4],['Orange','Fruit & basics',1,'pc',62,0.2,1.2,15,3],
+['Mixed vegetable salad','Fruit & basics',1,'serving',60,2,2,10,3],['Paneer (raw)','Fruit & basics',100,'g',265,20,18,1.2,0],['Grilled fish','Fruit & basics',100,'g',140,4,24,0,0],['Tofu','Fruit & basics',100,'g',76,5,8,2,0.3],
+['Boiled potato','Fruit & basics',150,'g',130,0.2,3,30,3],['Brown rice (cooked)','Fruit & basics',1,'cup',215,1.8,5,45,3.5]
+];
