@@ -1,5 +1,22 @@
 (function () {
 'use strict';
+var TABS = ['today', 'add', 'create', 'progress', 'profile'];
+function showErr(m) {
+  var d = document.getElementById('err');
+  if (!d) { d = document.createElement('div'); d.id = 'err'; d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99;background:#FF4D6D;color:#fff;padding:8px 14px;font:600 13px/1.4 "Segoe UI",sans-serif'; document.body.appendChild(d); }
+  if (!d.textContent) d.textContent = 'Something went wrong: ' + m + ' (press F12 for details)';
+}
+window.addEventListener('error', function (e) { showErr(e.message || 'unknown error'); });
+function showTab(t) {
+  TABS.forEach(function (k) { var s = document.getElementById('tab-' + k); if (s) s.hidden = k !== t; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) { b.setAttribute('aria-current', b.getAttribute('data-go') === t ? 'page' : 'false'); });
+  window.scrollTo(0, 0);
+}
+Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) { b.addEventListener('click', function () { showTab(b.getAttribute('data-go')); }); });
+if (!window.Core || !window.FOODS) showErr('core.js or foods.js did not load, so some features are off');
+})();
+(function () {
+'use strict';
 var C = window.Core, $ = function (i) { return document.getElementById(i); };
 var EX = [['Walking (brisk)',3.8],['Jogging',7],['Cycling',6.8],['Swimming',6],['Strength training',5],['Yoga',2.8],['Sports or play',7],['HIIT',8],['Housework',3.3]];
 var KEY = 'healthcoach-v2';
@@ -9,7 +26,7 @@ function cl(v, a, b) { return Math.min(b, Math.max(a, v)); }
 function nv(id, d) { var v = parseFloat($(id).value); return isFinite(v) ? v : d; }
 function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function load() {
-  var d = { v: 3, custom: [], fav: [], refs: [], p: { age: 25, sex: 'm', wt: 70, ht: 170, bf: '', act: 'light', goal: 'lose', rate: 0.5, tw: '' }, days: {}, ws: [] };
+  var d = { v: 3, custom: [], fav: [], refs: [], p: { name: '', age: 25, sex: 'm', wt: 70, ht: 170, bf: '', act: 'light', goal: 'lose', rate: 0.5, tw: '' }, days: {}, ws: [] };
   try { var o = JSON.parse(localStorage.getItem(KEY)); if (o && (o.v === 2 || o.v === 3)) { d.custom = Array.isArray(o.custom) ? o.custom : []; d.fav = Array.isArray(o.fav) ? o.fav : []; d.refs = Array.isArray(o.refs) ? o.refs.filter(function (q) { return q && typeof q.fid === 'string' && Array.isArray(q.v) && q.v.length === 64; }) : []; Object.assign(d.p, o.p || {}); d.days = o.days || {}; d.ws = Array.isArray(o.ws) ? o.ws : []; } } catch (e) {}
   return d;
 }
@@ -226,15 +243,21 @@ $('log').addEventListener('click', function (ev) {
 var cur = ymd(new Date());
 setInterval(function () { if (ymd(new Date()) !== cur) { cur = ymd(new Date()); render(); } }, 60000);
 window.addEventListener('focus', function () { cur = ymd(new Date()); render(); });
-var TABS = ['today', 'add', 'create', 'progress', 'profile'], tt = null;
-function showTab(t) {
-  TABS.forEach(function (k) { $('tab-' + k).hidden = k !== t; });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) { b.setAttribute('aria-current', b.getAttribute('data-go') === t ? 'page' : 'false'); });
-  window.scrollTo(0, 0);
-}
-Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) { b.onclick = function () { showTab(b.getAttribute('data-go')); }; });
+var tt = null;
 function toast(m) { var t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(function () { t.hidden = true; }, 1800); }
-function greet() { var h = new Date().getHours(); $('greet').textContent = (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + ' 👋'; $('gsub').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); }
+function greet() {
+  var h = new Date().getHours(), n = S.p.name || '';
+  $('greet').textContent = (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + (n ? ', ' + n : '') + ' 👋';
+  $('gsub').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  $('welcome').hidden = !!(n || S.p.nameAsked); $('who').hidden = !n; $('wn').textContent = n; $('av').textContent = n ? Array.from(n)[0].toUpperCase() : '';
+  $('ch').textContent = '🧠 Coach' + (n ? ' for ' + n : '');
+}
+function setName(v) { S.p.name = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 30); save(); greet(); }
+$('un').value = S.p.name || '';
+$('un').addEventListener('input', function () { setName($('un').value); });
+$('ustart').onclick = function () { var v = $('uname0').value.trim(); if (!v) { $('uname0').focus(); return; } S.p.nameAsked = true; setName(v); $('un').value = S.p.name; toast('Nice to meet you, ' + S.p.name + ' 👋'); };
+$('uskip').onclick = function () { S.p.nameAsked = true; save(); greet(); };
+$('uname0').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('ustart').click(); });
 document.addEventListener('load', function (ev) { var i = ev.target; if (i && i.tagName === 'IMG' && i.getAttribute('data-fb')) { i.hidden = false; if (i.nextSibling) i.nextSibling.hidden = true; } }, true);
 fillFoods();
 render();
