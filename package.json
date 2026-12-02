@@ -1,6 +1,6 @@
 {
   "name": "health-coach",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "description": "Calorie, fat and macro health coach",
   "author": "Your Name",
   "license": "MIT",
@@ -9,7 +9,7 @@
   "devDependencies": { "electron": "^33.2.0", "electron-builder": "^25.1.8" },
   "build": {
     "appId": "com.healthcoach.app", "productName": "Health Coach",
-    "files": ["main.js", "index.html", "core.js", "foods.js", "app.js"], "directories": { "output": "dist" },
+    "files": ["main.js", "index.html", "core.js", "foods.js", "app.js", "food-images/**/*"], "directories": { "output": "dist" },
     "win": { "target": ["nsis", "portable"] }
   }
 }

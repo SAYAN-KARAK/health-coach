@@ -37,13 +37,21 @@ function allFoods() { return DBF.concat(S.custom); }
 function byId(id) { var a = allFoods(); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
 function lab(f) { return f.u === 'serving' ? '1 serving' : f.n + ' ' + { pc: 'pc', cup: 'cup', g: 'g', ml: 'ml' }[f.u]; }
 function safeImg(s) { return typeof s === 'string' && s.length < 60000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(s); }
-function th(f) { return f && safeImg(f.img) ? '<img class="th" src="' + f.img + '" alt="">' : ''; }
-function thumb(e) { return e.fid ? th(byId(e.fid)) : ''; }
+var EMO = [[/roti|chapati|paratha|luchi/,'🫓'],[/rice|idli|khichuri/,'🍚'],[/dal|poha|upma|oats|cornflakes/,'🥣'],[/paneer \(raw|paneer curry/,'🧀'],[/chicken|tandoori/,'🍗'],[/dosa/,'🥞'],[/biryani/,'🍛'],[/samosa|momo/,'🥟'],[/rajma|chole|sprouts/,'🫘'],[/aloo|potato|fries/,'🥔'],[/curd|milk/,'🥛'],[/fish|macher/,'🐟'],[/shukto|salad/,'🥗'],[/jhalmuri|popcorn/,'🍿'],[/mishti|ice cream/,'🍨'],[/rosogolla|sandesh/,'🍡'],[/gulab/,'🍩'],[/noodles|hakka/,'🍜'],[/manchurian|chilli chicken/,'🍗'],[/soup/,'🍲'],[/spring roll/,'🌯'],[/pizza/,'🍕'],[/burger/,'🍔'],[/pasta/,'🍝'],[/sandwich/,'🥪'],[/omelette|egg/,'🍳'],[/bread/,'🍞'],[/peanut|almond/,'🥜'],[/chips|namkeen/,'🥨'],[/biscuit/,'🍪'],[/chocolate/,'🍫'],[/tea/,'🍵'],[/coffee/,'☕'],[/soft drink/,'🥤'],[/juice/,'🧃'],[/banana/,'🍌'],[/apple/,'🍎'],[/orange/,'🍊'],[/tofu/,'🍢']], MI = { Breakfast: '🌅', Lunch: '🥗', Snacks: '🍿', Dinner: '🌙' }, CI = { All: '🍴', Indian: '🍛', Bengali: '🐟', Chinese: '🥡', Western: '🍔', 'Snacks & drinks': '🧃', 'Fruit & basics': '🍎', 'My foods': '⭐', Recipes: '🍲' };
+function emo(f) { var n = (f && f.name || '').toLowerCase(); for (var i = 0; i < EMO.length; i++) if (EMO[i][0].test(n)) return EMO[i][1]; return f && f.cat === 'Recipes' ? '🍲' : f && f.cat === 'My foods' ? '⭐' : '🍽️'; }
+function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+function th(f) {
+  if (!f) return ''; if (safeImg(f.img)) return '<img class="th" src="' + f.img + '" alt="">';
+  var em = '<span class="em">' + emo(f) + '</span>';
+  return f.id && f.id.indexOf('b:') === 0 ? '<span class="ph"><img class="th" hidden data-fb="1" src="food-images/' + slug(f.name) + '.jpg" alt="">' + em + '</span>' : em;
+}
+function thumb(e) { return th((e.fid && byId(e.fid)) || { name: e.name }); }
 function opts(sel, items, keep) { var h = ''; items.forEach(function (x) { h += '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>'; }); sel.innerHTML = h; if (keep && items.some(function (x) { return x[0] === keep; })) sel.value = keep; }
 function fillUnits(selId, foodId) { var f = byId($(foodId).value), cur = $(selId).value; opts($(selId), f ? C.unitsFor(f).map(function (u) { return [u, UL[u]]; }) : [], cur); }
 function fillFoods() {
-  var q = $('fq').value.trim().toLowerCase(), c = $('fc').value || 'All', list = allFoods().sort(function (a, b) { return a.name.localeCompare(b.name); });
-  opts($('food'), list.filter(function (f) { return (c === 'All' || f.cat === c) && (!q || f.name.toLowerCase().indexOf(q) >= 0); }).map(function (f) { return [f.id, f.name + ' (' + lab(f) + ', ' + r(f.k) + ' kcal)']; }), $('food').value);
+  var q = $('fq').value.trim().toLowerCase(), c = $('fc').value || 'All'; Array.prototype.forEach.call($('chips').children, function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-c') === c ? 'true' : 'false'); });
+  var  list = allFoods().sort(function (a, b) { return a.name.localeCompare(b.name); });
+  opts($('food'), list.filter(function (f) { return (c === 'All' || f.cat === c) && (!q || f.name.toLowerCase().indexOf(q) >= 0); }).map(function (f) { return [f.id, emo(f) + ' ' + f.name + ' (' + lab(f) + ', ' + r(f.k) + ' kcal)']; }), $('food').value);
   if (!$('food').value && $('food').options.length) $('food').selectedIndex = 0;
   opts($('ri'), list.map(function (f) { return [f.id, f.name]; }), $('ri').value);
   fillUnits('unit', 'food'); fillUnits('ru', 'ri'); prev();
@@ -63,13 +71,13 @@ function withImg(inp, cb) {
   rd.readAsDataURL(file);
 }
 function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
-CATS.forEach(function (c) { var o = document.createElement('option'); o.value = c; o.textContent = c; $('fc').appendChild(o); });
+CATS.forEach(function (c) { var b = document.createElement('button'); b.className = 'chip'; b.setAttribute('data-c', c); b.textContent = CI[c] + ' ' + c; b.onclick = function () { $('fc').value = c; fillFoods(); }; $('chips').appendChild(b); });
 $('fq').addEventListener('input', fillFoods); $('fc').addEventListener('change', fillFoods);
 $('food').addEventListener('change', function () { fillUnits('unit', 'food'); prev(); }); $('qty').addEventListener('input', prev); $('unit').addEventListener('change', prev);
 $('ri').addEventListener('change', function () { fillUnits('ru', 'ri'); });
 $('add').onclick = function () {
   var f = byId($('food').value); if (!f) return; var e = C.entry(f, nv('qty', 0), $('unit').value);
-  if (!e) { $('qty').focus(); return; } e.meal = $('meal').value; day().log.push(e); save(); render();
+  if (!e) { $('qty').focus(); return; } e.meal = $('meal').value; day().log.push(e); save(); render(); toast('Added ' + f.name + ' ✓');
 };
 $('cs').onclick = function () {
   var nm = $('cn').value.trim().slice(0, 60), k = nv('ck', -1), n = nv('cnn', 0), u = $('cu').value, g = function (id) { return cl(nv(id, 0), 0, 1000); };
@@ -178,9 +186,9 @@ function render() {
   var pl = C.plan(S.p), d = day(), t = C.totals(d.log), exk = d.ex.reduce(function (a, e) { return a + e.k; }, 0);
   var budget = pl.kcal + Math.round(exk * 0.5), over = t.k > budget, left = budget - t.k;
   var CIRC = 2 * Math.PI * 86, arc = $('arc');
-  arc.setAttribute('stroke-dasharray', CIRC * cl(t.k / budget, 0, 1) + ' ' + CIRC); arc.setAttribute('stroke', over ? 'var(--bad)' : 'var(--ok)');
+  arc.setAttribute('stroke-dasharray', CIRC * cl(t.k / budget, 0, 1) + ' ' + CIRC); arc.setAttribute('stroke', over ? '#FFE14D' : '#fff');
   $('kc').textContent = r(t.k); $('kt').textContent = 'of ' + budget + ' kcal';
-  $('meta').innerHTML = ln('Daily target', pl.kcal + ' kcal') + ln('Exercise credit (half)', '+' + r(exk * 0.5)) + ln(over ? 'Over budget' : 'Remaining', '<span style="color:' + (over ? 'var(--bad)' : 'inherit') + '">' + r(Math.abs(left)) + ' kcal</span>') + ln('Exercise burned', r(exk) + ' kcal');
+  $('meta').innerHTML = ln('Daily target', pl.kcal + ' kcal') + ln('Exercise credit (half)', '+' + r(exk * 0.5)) + ln(over ? 'Over budget' : 'Remaining', '<span style="color:' + (over ? '#FFE14D' : 'inherit') + '">' + r(Math.abs(left)) + ' kcal</span>') + ln('Exercise burned', r(exk) + ' kcal');
   $('bars').innerHTML = bar('Fat limit', t.f, pl.fat, 'g', 'var(--fat)', true) + bar('Protein goal', t.p, pl.pro, 'g', 'var(--pro)', false) + bar('Carbs', t.c, pl.carb, 'g', 'var(--car)', false) + bar('Fibre goal', t.fi, pl.fiber, 'g', 'var(--ok)', false) + bar('Water goal', d.water, pl.water, 'ml', 'var(--pro)', false);
   $('wl').textContent = d.water + ' ml today';
   var p = pl.p, wk = pl.weeks ? ', about ' + r(pl.weeks) + ' weeks to ' + p.tw + ' kg (' + new Date(Date.now() + pl.weeks * 7 * 864e5).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) + ')' : '';
@@ -202,13 +210,14 @@ function render() {
   ['Breakfast', 'Lunch', 'Snacks', 'Dinner'].forEach(function (m) {
     var items = []; d.log.forEach(function (e, j) { if (e.meal === m) items.push([e, j]); });
     var s = C.totals(items.map(function (q) { return q[0]; }));
-    lg += '<div class="mh">' + m + '<span>' + r(s.k) + ' kcal · ' + r(s.f) + ' g fat</span></div>' + (items.length ? '' : '<div class="e">Nothing logged yet.</div>');
+    lg += '<div class="mh">' + MI[m] + ' ' + m + '<span>' + r(s.k) + ' kcal · ' + r(s.f) + ' g fat</span></div>' + (items.length ? '' : '<div class="e">Nothing logged yet.</div>');
     items.forEach(function (q) { var e = q[0]; lg += '<div class="it"><div>' + thumb(e) + esc(e.name) + (e.n !== 1 ? ' × ' + e.n : '') + '<br><small>' + r(e.k) + ' kcal · ' + r(e.f) + ' g fat</small></div><button class="g" data-t="f" data-i="' + q[1] + '" aria-label="Remove ' + esc(e.name) + '">Remove</button></div>'; });
   });
   if (d.ex.length) lg += '<div class="mh">Exercise<span>' + r(exk) + ' kcal burned</span></div>';
   d.ex.forEach(function (e, j) { lg += '<div class="it"><div>' + esc(e.name) + ' · ' + e.min + ' min<br><small>' + r(e.k) + ' kcal</small></div><button class="g" data-t="e" data-i="' + j + '" aria-label="Remove ' + esc(e.name) + '">Remove</button></div>'; });
   $('log').innerHTML = lg;
   renderLists();
+  greet();
 }
 $('log').addEventListener('click', function (ev) {
   var b = ev.target.closest('button[data-i]'); if (!b) return;
@@ -217,6 +226,16 @@ $('log').addEventListener('click', function (ev) {
 var cur = ymd(new Date());
 setInterval(function () { if (ymd(new Date()) !== cur) { cur = ymd(new Date()); render(); } }, 60000);
 window.addEventListener('focus', function () { cur = ymd(new Date()); render(); });
+var TABS = ['today', 'add', 'create', 'progress', 'profile'], tt = null;
+function showTab(t) {
+  TABS.forEach(function (k) { $('tab-' + k).hidden = k !== t; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) { b.setAttribute('aria-current', b.getAttribute('data-go') === t ? 'page' : 'false'); });
+  window.scrollTo(0, 0);
+}
+Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) { b.onclick = function () { showTab(b.getAttribute('data-go')); }; });
+function toast(m) { var t = $('toast'); t.textContent = m; t.hidden = false; clearTimeout(tt); tt = setTimeout(function () { t.hidden = true; }, 1800); }
+function greet() { var h = new Date().getHours(); $('greet').textContent = (h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening') + ' 👋'; $('gsub').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }); }
+document.addEventListener('load', function (ev) { var i = ev.target; if (i && i.tagName === 'IMG' && i.getAttribute('data-fb')) { i.hidden = false; if (i.nextSibling) i.nextSibling.hidden = true; } }, true);
 fillFoods();
 render();
 })();

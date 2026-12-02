@@ -2,120 +2,136 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:">
 <title>Health Coach</title>
 <style>
-:root{--bg:#EEF4EF;--sf:#fff;--ink:#16302A;--mute:#5B7068;--line:#D3E0D8;--ok:#2E8B57;--fat:#C27C00;--bad:#CF4455;--pro:#3A72B8;--car:#7C5CB5;--soft:#E3EEE7}
-@media (prefers-color-scheme:dark){:root{--bg:#0F1A17;--sf:#172622;--ink:#E6F1EB;--mute:#98ADA4;--line:#2A3D37;--ok:#4CC38A;--fat:#F0B03A;--bad:#F2788A;--pro:#6FA3E0;--car:#B49AE3;--soft:#1F332D;color-scheme:dark}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif}
-main{max-width:1100px;margin:0 auto;padding:20px 14px 40px}
-h1{margin:0;font-size:32px;font-weight:800;letter-spacing:-.5px}h2{margin:0 0 10px;font-size:17px}
-header p{margin:4px 0 16px;color:var(--mute)}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
-@media (max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+:root{--bg:#F6F4FF;--card:#fff;--ink:#1E1B3A;--mute:#6B6890;--line:#ECE9FA;--soft:#F0ECFF;--pri:#FF7A3D;--pri2:#FF3D81;--ok:#16C784;--fat:#FF9F1C;--pro:#2F9BFF;--car:#8B5CF6;--wat:#20C7E6;--bad:#FF4D6D;--sh:0 6px 20px rgba(80,60,160,.10)}
+@media (prefers-color-scheme:dark){:root{--bg:#14122B;--card:#1E1B3F;--ink:#F1EEFF;--mute:#A9A5D0;--line:#2E2A5A;--soft:#2A2656;--sh:none;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 "Segoe UI",system-ui,-apple-system,"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
+.app{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:100vh}
+nav{position:sticky;top:0;height:100vh;padding:20px 12px;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.logo{font-size:20px;font-weight:800;margin:0 8px 14px}.logo span{background:linear-gradient(135deg,var(--pri),var(--pri2));-webkit-background-clip:text;background-clip:text;color:transparent}
+nav button{display:flex;align-items:center;gap:10px;background:transparent;color:var(--mute);justify-content:flex-start;padding:11px 12px;border-radius:14px;box-shadow:none}
+nav button[aria-current=page]{background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff}.ni{font-size:20px}
+main{width:100%;max-width:780px;margin:0 auto;padding:22px 16px 40px}
+@media (max-width:820px){.app{grid-template-columns:minmax(0,1fr)}main{padding-bottom:96px}
+nav{position:fixed;inset:auto 0 0 0;height:auto;flex-direction:row;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);border-right:0;z-index:20}.logo{display:none}nav button{flex-direction:column;gap:0;font-size:11px;padding:5px 8px}}
+h1{margin:0;font-size:28px;font-weight:800;letter-spacing:-.4px}h2{margin:0 0 12px;font-size:17px;font-weight:700}.sub{margin:2px 0 16px;color:var(--mute)}
+.card{background:var(--card);border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:var(--sh);border:1px solid var(--line)}
 label{display:block;font-size:12px;color:var(--mute);margin-bottom:3px;font-weight:600}
 input,select,button{font:inherit;color:var(--ink)}
-input,select{width:100%;padding:8px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:40px}
-:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
-.row{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));margin-bottom:10px}
-button{cursor:pointer;border:0;border-radius:8px;padding:9px 14px;font-weight:600;background:var(--ink);color:var(--bg);min-height:40px}
-button.g{background:transparent;color:var(--mute);padding:2px 8px;min-height:28px;font-weight:500}button.g:hover{color:var(--bad)}
-button.s{background:var(--soft);color:var(--ink)}
-.gauge{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
-.ring{position:relative;width:160px;height:160px;flex:none}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.big{font-size:32px;font-weight:800;line-height:1}.sm{font-size:12px;color:var(--mute)}
-.lines{flex:1;min-width:180px}.ln{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line);font-size:14px}.ln:last-child{border:0}
-.bars{margin-top:12px;display:grid;gap:9px}.top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px}
-.track{height:8px;background:var(--soft);border-radius:5px;overflow:hidden}.fill{height:100%;border-radius:5px;transition:width .3s}
-.tip{padding:9px 11px;border-radius:9px;margin-bottom:7px;border-left:4px solid var(--pro);background:var(--soft)}.tip.warn{border-color:var(--bad)}.tip.good{border-color:var(--ok)}
-.score{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}.score b{font-size:40px;line-height:1}
-.hist{display:flex;gap:8px;align-items:flex-end;height:120px;position:relative;margin-top:6px}
-.hist div.c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--mute)}
-.hist i{display:block;width:70%;border-radius:4px 4px 0 0;background:var(--ok);min-height:2px}
-.mh{margin-top:10px;display:flex;justify-content:space-between;border-bottom:1px solid var(--line);font-weight:600;font-size:14px}.mh span{font-weight:400;color:var(--mute);font-size:12px}
-.it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;font-size:14px}.it small{color:var(--mute)}
-.e{color:var(--mute);font-size:13px;padding:4px 0}.note{font-size:12px;color:var(--mute);margin-top:8px}
-details summary{cursor:pointer;font-weight:600;margin:8px 0}
-select[size]{min-height:132px;padding:4px}.prev{display:flex;gap:10px;align-items:center;margin:8px 0;font-size:14px}.prev img{width:56px;height:56px;border-radius:10px;object-fit:cover}.th{width:28px;height:28px;border-radius:6px;object-fit:cover;vertical-align:middle;margin-right:8px}input[type=file]{padding:6px}
+input,select{width:100%;padding:9px 11px;border:2px solid var(--line);border-radius:12px;background:var(--bg);min-height:42px}
+input:focus,select:focus{border-color:var(--car);outline:0}button:focus-visible{outline:3px solid var(--car);outline-offset:2px}
+select[size]{min-height:140px;padding:4px}
+.row{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));margin-bottom:10px}
+button{cursor:pointer;border:0;border-radius:999px;padding:10px 20px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--pri),var(--pri2));min-height:42px;box-shadow:0 4px 12px rgba(255,61,129,.25)}
+button.s{background:var(--soft);color:var(--ink);box-shadow:none}button.g{background:transparent;color:var(--mute);box-shadow:none;padding:2px 10px;min-height:30px;font-weight:600}button.g:hover{color:var(--bad)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px}.chip{flex:none;background:var(--soft);color:var(--ink);box-shadow:none;padding:6px 14px;min-height:34px;font-size:13px}
+.chip[aria-pressed=true]{background:linear-gradient(135deg,var(--car),var(--pro));color:#fff}
+.hero{background:linear-gradient(135deg,#FF8A3D,#FF3D81 55%,#8B5CF6);color:#fff;border:0;position:relative;overflow:hidden}
+.hero:after{content:"🥑🍓🥕";position:absolute;right:14px;top:10px;font-size:22px;letter-spacing:4px;opacity:.9}
+.gauge{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.ring{position:relative;width:168px;height:168px;flex:none}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.big{font-size:36px;font-weight:800;line-height:1}.sm{font-size:12px;opacity:.85}
+.lines{flex:1;min-width:190px}.ln{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}.ln:last-child{border:0}.hero .ln{border-color:rgba(255,255,255,.28)}
+.bars{display:grid;gap:12px}.top{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:3px}.track{height:11px;background:var(--soft);border-radius:8px;overflow:hidden}.fill{height:100%;border-radius:8px;transition:width .35s}
+.tip{padding:11px 13px;border-radius:14px;margin-bottom:8px;background:rgba(47,155,255,.12)}.tip.warn{background:rgba(255,77,109,.12)}.tip.good{background:rgba(22,199,132,.14)}
+.score{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}.score b{font-size:46px;line-height:1;background:linear-gradient(135deg,var(--pri),var(--car));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hist{display:flex;gap:8px;align-items:flex-end;height:130px}.hist div.c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--mute)}.hist i{display:block;width:72%;border-radius:8px 8px 3px 3px;min-height:3px}
+.mh{margin-top:12px;display:flex;justify-content:space-between;border-bottom:1px solid var(--line);font-weight:700;padding-bottom:3px}.mh span{font-weight:500;color:var(--mute);font-size:12px}
+.it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0}.it small{color:var(--mute)}.e{color:var(--mute);font-size:13px;padding:6px 0}.note{font-size:12px;color:var(--mute);margin-top:8px}
+.em{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:12px;background:var(--soft);font-size:20px;vertical-align:middle;margin-right:10px}
+.th{width:34px;height:34px;border-radius:12px;object-fit:cover;vertical-align:middle;margin-right:10px}
+.prev{display:flex;gap:12px;align-items:center;margin:10px 0;font-size:14px;background:var(--soft);padding:10px;border-radius:16px}.prev .em,.prev .th{width:60px;height:60px;font-size:32px;border-radius:16px;margin:0;flex:none;background:var(--card)}
+details summary{cursor:pointer;font-weight:700;margin:8px 0}input[type=file]{padding:7px}
+#toast{white-space:nowrap;max-width:92vw;position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+@media (min-width:821px){#toast{bottom:28px}}
 </style>
 </head>
 <body>
+<div class="app">
+<nav aria-label="Main">
+<div class="logo">🥗 <span>Health Coach</span></div>
+<button data-go="today" aria-current="page"><span class="ni">🏠</span>Today</button>
+<button data-go="add"><span class="ni">🍽️</span>Add food</button>
+<button data-go="create"><span class="ni">🍳</span>My foods</button>
+<button data-go="progress"><span class="ni">📈</span>Progress</button>
+<button data-go="profile"><span class="ni">👤</span>Profile</button>
+</nav>
 <main>
-<header><h1>Health Coach</h1><p>Personal calorie, fat and macro targets, daily coaching and weight trend. Everything stays on this device.</p></header>
-<div class="grid">
-<div>
-<section class="card"><h2>Your profile</h2>
-<div class="row"><div><label for="age">Age</label><input id="age" type="number" inputmode="decimal"></div>
-<div><label for="sex">Sex</label><select id="sex"><option value="m">Male</option><option value="f">Female</option></select></div>
-<div><label for="wt">Weight (kg)</label><input id="wt" type="number" inputmode="decimal"></div></div>
-<div class="row"><div><label for="ht">Height (cm)</label><input id="ht" type="number" inputmode="decimal"></div>
-<div><label for="bf">Body fat % (optional)</label><input id="bf" type="number" inputmode="decimal" placeholder="e.g. 20"></div>
-<div><label for="tw">Target weight (kg)</label><input id="tw" type="number" inputmode="decimal" placeholder="optional"></div></div>
-<div class="row"><div><label for="act">Activity</label><select id="act"><option value="sed">Desk job, little exercise</option><option value="light">Light, 1–3 days</option><option value="mod">Moderate, 3–5 days</option><option value="high">Hard, 6–7 days</option><option value="ath">Very hard or physical job</option></select></div>
-<div><label for="goal">Goal</label><select id="goal"><option value="lose">Lose weight</option><option value="maintain">Maintain</option><option value="gain">Gain weight</option></select></div>
-<div><label for="rate">Pace (kg/week)</label><input id="rate" type="number" step="0.1" inputmode="decimal"></div></div>
-<div class="lines" id="plan"></div>
-<p class="note">Uses Mifflin–St Jeor, or Katch–McArdle when body fat is entered. Estimates only, not medical advice.</p></section>
 
-<section class="card"><h2>Add food</h2>
-<div class="row"><div style="grid-column:span 2"><label for="fq">Search foods</label><input id="fq" type="search" placeholder="e.g. dal, momo, macher jhol"></div><div><label for="fc">Category</label><select id="fc"></select></div></div>
-<label for="food">Results</label><select id="food" size="6"></select>
+<div id="tab-today">
+<h1 id="greet">Hello 👋</h1><p class="sub" id="gsub"></p>
+<section class="card hero"><div class="gauge"><div class="ring" role="img" aria-label="Calories eaten compared with budget"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="86" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="16"/><circle id="arc" cx="100" cy="100" r="86" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 540"/></svg>
+<div class="mid"><div class="big" id="kc">0</div><div class="sm" id="kt"></div></div></div><div class="lines" id="meta"></div></div></section>
+<section class="card"><h2>🥦 Nutrients</h2><div class="bars" id="bars"></div></section>
+<section class="card"><h2>💧 Water and exercise</h2>
+<div class="row" style="align-items:end"><button class="s" id="wm">− 250 ml</button><button id="wp">+ 250 ml</button><div class="e" id="wl"></div></div>
+<div class="row" style="align-items:end"><div style="grid-column:span 2"><label for="ex">Activity</label><select id="ex"></select></div><div><label for="mn">Minutes</label><input id="mn" type="number" min="1" value="30"></div><button id="adde">Add exercise</button></div></section>
+<section class="card"><h2>🧠 Coach</h2><div class="score"><b id="sc">0</b><span class="sm">daily score out of 100</span></div><div id="tips" aria-live="polite"></div></section>
+<section class="card"><h2>📒 Today’s log</h2><div id="log"></div><button class="g" id="clear">Clear today’s log</button></section>
+</div>
+
+<div id="tab-add" hidden>
+<h1>Add food 🍽️</h1><p class="sub">Search, pick, and log it.</p>
+<section class="card">
+<label for="fq">Search foods</label><input id="fq" type="search" placeholder="e.g. dal, momo, macher jhol">
+<input type="hidden" id="fc" value="All"><div class="chips" id="chips" role="group" aria-label="Food categories"></div>
+<select id="food" size="6" aria-label="Results"></select>
 <div class="prev" id="prev" aria-live="polite"></div>
-<div class="row"><div><label for="meal">Meal</label><select id="meal"><option>Breakfast</option><option>Lunch</option><option>Snacks</option><option>Dinner</option></select></div>
+<div class="row"><div><label for="meal">Meal</label><select id="meal"><option value="Breakfast">🌅 Breakfast</option><option value="Lunch">🥗 Lunch</option><option value="Snacks">🍿 Snacks</option><option value="Dinner">🌙 Dinner</option></select></div>
 <div><label for="qty">Amount</label><input id="qty" type="number" min="0" step="any" value="1"></div><div><label for="unit">Unit</label><select id="unit"></select></div></div>
-<button id="add">Add food</button></section>
-
-<section class="card"><h2>Match from photo</h2>
-<label for="pm">Photo of your meal</label><input id="pm" type="file" accept="image/*">
-<div id="pr" aria-live="polite"></div>
+<button id="add">Add to my day</button></section>
+<section class="card"><h2>📷 Match from photo</h2>
+<label for="pm">Photo of your meal</label><input id="pm" type="file" accept="image/*"><div id="pr" aria-live="polite"></div>
 <details><summary>Teach the app your foods</summary>
-<p class="note">Select a food under Add food, then add 2–5 photos of it. Or import a folder of photos named after foods, for example dal_1.jpg, dal_2.jpg.</p>
+<p class="note">Select a food above, then add 2–5 photos of it. Or import a folder of photos named after foods, for example dal_1.jpg, dal_2.jpg.</p>
 <label for="pt">Photos for the selected food</label><input id="pt" type="file" accept="image/*" multiple>
 <label for="pf" style="margin-top:8px">Import a folder of food photos</label><input id="pf" type="file" webkitdirectory multiple>
 <div id="pn" class="note"></div><div id="ps" class="note"></div></details></section>
+</div>
 
-<section class="card"><h2>Create your own food</h2>
+<div id="tab-create" hidden>
+<h1>My foods 🍳</h1><p class="sub">Your own foods, recipes and favourite meals.</p>
+<section class="card"><h2>✨ Create a food</h2>
 <div class="row"><div style="grid-column:span 2"><label for="cn">Name</label><input id="cn" maxlength="60"></div><div><label for="cnn">Serving size</label><input id="cnn" type="number" min="0" step="any" value="100"></div>
 <div><label for="cu">Unit</label><select id="cu"><option value="g">grams</option><option value="ml">ml</option><option value="pc">pieces</option><option value="cup">cups</option><option value="serving">1 serving</option></select></div></div>
 <div class="row"><div><label for="ck">Calories</label><input id="ck" type="number" min="0"></div><div><label for="cf">Fat (g)</label><input id="cf" type="number" min="0"></div><div><label for="cp">Protein (g)</label><input id="cp" type="number" min="0"></div><div><label for="cc">Carbs (g)</label><input id="cc" type="number" min="0"></div><div><label for="cb">Fibre (g)</label><input id="cb" type="number" min="0"></div></div>
 <div class="row"><div style="grid-column:span 2"><label for="cimg">Photo (optional)</label><input id="cimg" type="file" accept="image/*"></div></div>
 <button id="cs">Save food</button><p class="note">Enter the nutrition for the serving size above, for example per 100 g.</p><div id="clist"></div></section>
-
-<section class="card"><h2>Recipe builder</h2>
+<section class="card"><h2>🍲 Recipe builder</h2>
 <div class="row"><div style="grid-column:span 2"><label for="rn">Recipe name</label><input id="rn" maxlength="60"></div><div><label for="rs">Makes (servings)</label><input id="rs" type="number" min="1" max="50" value="2"></div></div>
 <div class="row"><div style="grid-column:span 2"><label for="ri">Ingredient</label><select id="ri"></select></div><div><label for="rq">Amount</label><input id="rq" type="number" min="0" step="any" value="1"></div><div><label for="ru">Unit</label><select id="ru"></select></div></div>
 <button class="s" id="rai">Add ingredient</button><div id="rl"></div><div id="rt" class="note"></div>
 <div class="row" style="margin-top:10px"><div style="grid-column:span 2"><label for="rimg">Photo (optional)</label><input id="rimg" type="file" accept="image/*"></div></div>
 <button id="rsv">Save recipe</button></section>
-
-<section class="card"><h2>Saved meals</h2>
-<div class="row" style="align-items:end"><div><label for="fm">Save meal from</label><select id="fm"><option>Breakfast</option><option>Lunch</option><option>Snacks</option><option>Dinner</option></select></div>
+<section class="card"><h2>⭐ Saved meals</h2>
+<div class="row" style="align-items:end"><div><label for="fm">Save meal from</label><select id="fm"><option value="Breakfast">🌅 Breakfast</option><option value="Lunch">🥗 Lunch</option><option value="Snacks">🍿 Snacks</option><option value="Dinner">🌙 Dinner</option></select></div>
 <div><label for="fmn">Name</label><input id="fmn" maxlength="40" placeholder="e.g. My usual breakfast"></div><button id="fsv">Save meal</button></div>
-<div id="fl"></div><p class="note">Add puts a saved meal into the meal chosen under Add food.</p></section>
-
-<section class="card"><h2>Water and exercise</h2>
-<div class="row" style="align-items:end"><button class="s" id="wm">− 250 ml</button><button id="wp">+ 250 ml</button><div class="e" id="wl"></div></div>
-<div class="row" style="align-items:end"><div style="grid-column:span 2"><label for="ex">Activity</label><select id="ex"></select></div>
-<div><label for="mn">Minutes</label><input id="mn" type="number" min="1" value="30"></div><button id="adde">Add exercise</button></div></section>
-
-<section class="card"><h2>Weight log</h2>
-<div class="row" style="align-items:end"><div><label for="lw">Today’s weight (kg)</label><input id="lw" type="number" step="0.1" inputmode="decimal"></div><button id="addw">Save weight</button></div>
-<div id="wtxt" class="e"></div></section>
+<div id="fl"></div><p class="note">Add puts a saved meal into the meal chosen on the Add food page.</p></section>
 </div>
-<div>
-<section class="card"><h2>Today</h2>
-<div class="gauge"><div class="ring" role="img" aria-label="Calories eaten compared with budget"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="86" fill="none" stroke="var(--soft)" stroke-width="16"/><circle id="arc" cx="100" cy="100" r="86" fill="none" stroke="var(--ok)" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 540"/></svg>
-<div class="mid"><div class="big" id="kc">0</div><div class="sm" id="kt"></div></div></div><div class="lines" id="meta"></div></div>
-<div class="bars" id="bars"></div></section>
-<section class="card"><h2>Coach</h2><div class="score"><b id="sc">0</b><span class="sm">daily score out of 100</span></div><div id="tips" aria-live="polite"></div></section>
-<section class="card"><h2>Last 7 days (kcal)</h2><div class="hist" id="hist"></div></section>
-<section class="card"><h2>Today’s log</h2><div id="log"></div><button class="g" id="clear">Clear today’s log</button></section>
-</div></div>
-</main>
+
+<div id="tab-progress" hidden>
+<h1>Progress 📈</h1><p class="sub">Your week and your weight.</p>
+<section class="card"><h2>📅 Last 7 days (kcal)</h2><div class="hist" id="hist"></div></section>
+<section class="card"><h2>⚖️ Weight log</h2>
+<div class="row" style="align-items:end"><div><label for="lw">Today’s weight (kg)</label><input id="lw" type="number" step="0.1" inputmode="decimal"></div><button id="addw">Save weight</button></div><div id="wtxt" class="e"></div></section>
+</div>
+
+<div id="tab-profile" hidden>
+<h1>Profile 👤</h1><p class="sub">Your numbers set your daily targets.</p>
+<section class="card">
+<div class="row"><div><label for="age">Age</label><input id="age" type="number" inputmode="decimal"></div><div><label for="sex">Sex</label><select id="sex"><option value="m">Male</option><option value="f">Female</option></select></div><div><label for="wt">Weight (kg)</label><input id="wt" type="number" inputmode="decimal"></div></div>
+<div class="row"><div><label for="ht">Height (cm)</label><input id="ht" type="number" inputmode="decimal"></div><div><label for="bf">Body fat % (optional)</label><input id="bf" type="number" inputmode="decimal" placeholder="e.g. 20"></div><div><label for="tw">Target weight (kg)</label><input id="tw" type="number" inputmode="decimal" placeholder="optional"></div></div>
+<div class="row"><div><label for="act">Activity</label><select id="act"><option value="sed">Desk job, little exercise</option><option value="light">Light, 1–3 days</option><option value="mod">Moderate, 3–5 days</option><option value="high">Hard, 6–7 days</option><option value="ath">Very hard or physical job</option></select></div>
+<div><label for="goal">Goal</label><select id="goal"><option value="lose">Lose weight</option><option value="maintain">Maintain</option><option value="gain">Gain weight</option></select></div><div><label for="rate">Pace (kg/week)</label><input id="rate" type="number" step="0.1" inputmode="decimal"></div></div></section>
+<section class="card"><h2>🎯 Your plan</h2><div class="lines" id="plan"></div>
+<p class="note">Uses Mifflin–St Jeor, or Katch–McArdle when body fat is entered. Estimates only, not medical advice.</p></section>
+</div>
+
+</main></div>
+<div id="toast" hidden></div>
 <script src="core.js"></script>
 <script src="foods.js"></script>
 <script src="app.js"></script>
