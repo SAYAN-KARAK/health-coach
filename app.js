@@ -9,14 +9,14 @@ function cl(v, a, b) { return Math.min(b, Math.max(a, v)); }
 function nv(id, d) { var v = parseFloat($(id).value); return isFinite(v) ? v : d; }
 function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function load() {
-  var d = { v: 3, custom: [], fav: [], p: { age: 25, sex: 'm', wt: 70, ht: 170, bf: '', act: 'light', goal: 'lose', rate: 0.5, tw: '' }, days: {}, ws: [] };
-  try { var o = JSON.parse(localStorage.getItem(KEY)); if (o && (o.v === 2 || o.v === 3)) { d.custom = Array.isArray(o.custom) ? o.custom : []; d.fav = Array.isArray(o.fav) ? o.fav : []; Object.assign(d.p, o.p || {}); d.days = o.days || {}; d.ws = Array.isArray(o.ws) ? o.ws : []; } } catch (e) {}
+  var d = { v: 3, custom: [], fav: [], refs: [], p: { age: 25, sex: 'm', wt: 70, ht: 170, bf: '', act: 'light', goal: 'lose', rate: 0.5, tw: '' }, days: {}, ws: [] };
+  try { var o = JSON.parse(localStorage.getItem(KEY)); if (o && (o.v === 2 || o.v === 3)) { d.custom = Array.isArray(o.custom) ? o.custom : []; d.fav = Array.isArray(o.fav) ? o.fav : []; d.refs = Array.isArray(o.refs) ? o.refs.filter(function (q) { return q && typeof q.fid === 'string' && Array.isArray(q.v) && q.v.length === 64; }) : []; Object.assign(d.p, o.p || {}); d.days = o.days || {}; d.ws = Array.isArray(o.ws) ? o.ws : []; } } catch (e) {}
   return d;
 }
 var S = load();
 function save() {
   Object.keys(S.days).sort().slice(0, -60).forEach(function (k) { delete S.days[k]; });
-  S.ws = S.ws.slice(-365);
+  S.ws = S.ws.slice(-365); S.refs = S.refs.slice(-600);
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
 }
 function day() { var t = ymd(new Date()); var d = S.days[t] || (S.days[t] = { log: [], water: 0, ex: [] }); d.log = d.log || []; d.ex = d.ex || []; d.water = d.water || 0; return d; }
@@ -29,7 +29,7 @@ PK.forEach(function (k) {
   $(k).addEventListener('change', function () { var c = C.clean(S.p); S.p.bf = c.bf || ''; S.p.tw = c.tw || ''; ['age', 'wt', 'ht', 'rate'].forEach(function (q) { S.p[q] = c[q]; }); PK.forEach(function (q) { $(q).value = S.p[q]; }); save(); render(); });
 });
 
-var DBF = window.FOODS.map(function (a, i) { return { id: 'b' + i, name: a[0], cat: a[1], n: a[2], u: a[3], k: a[4], f: a[5], p: a[6], c: a[7], fi: a[8], swap: a[9] || '' }; });
+var DBF = window.FOODS.map(function (a, i) { return { id: 'b:' + a[0], name: a[0], cat: a[1], n: a[2], u: a[3], k: a[4], f: a[5], p: a[6], c: a[7], fi: a[8], swap: a[9] || '' }; });
 var CATS = ['All', 'Indian', 'Bengali', 'Chinese', 'Western', 'Snacks & drinks', 'Fruit & basics', 'My foods', 'Recipes'], UL = { serving: 'serving(s)', g: 'grams', ml: 'ml', cup: 'cups', pc: 'pieces' };
 var RB = { ings: [] };
 function r1(n) { return Math.round(n * 10) / 10; }
@@ -97,13 +97,55 @@ $('fsv').onclick = function () {
   S.fav.push({ id: uid('m'), name: nm, items: items.map(function (e) { var c = Object.assign({}, e); delete c.meal; return c; }) }); $('fmn').value = ''; save(); render();
 };
 function renderLists() {
+  refInfo();
   $('clist').innerHTML = S.custom.length ? S.custom.map(function (f) { return '<div class="it"><div>' + th(f) + esc(f.name) + '<br><small>' + esc(f.cat) + ' · ' + lab(f) + ' · ' + r(f.k) + ' kcal</small></div><button class="g" data-i="' + esc(f.id) + '" aria-label="Delete ' + esc(f.name) + '">Delete</button></div>'; }).join('') : '<div class="e">No custom foods or recipes yet.</div>';
   $('rl').innerHTML = RB.ings.map(function (e, i) { return '<div class="it"><div>' + esc(e.name) + '<br><small>' + r(e.k) + ' kcal</small></div><button class="g" data-i="' + i + '" aria-label="Remove ' + esc(e.name) + '">Remove</button></div>'; }).join('');
   var t = C.recipe(RB.ings, nv('rs', 1)); $('rt').textContent = t ? 'Per serving: ' + r(t.k) + ' kcal · ' + r1(t.f) + ' g fat · ' + r1(t.p) + ' g protein · ' + r1(t.c) + ' g carbs' : 'Add ingredients to see the nutrition per serving.';
   $('fl').innerHTML = S.fav.length ? S.fav.map(function (m) { return '<div class="it"><div>' + esc(m.name) + '<br><small>' + m.items.length + ' items · ' + r(kc(m.items)) + ' kcal</small></div><div><button class="s" data-a="add" data-i="' + esc(m.id) + '">Add</button><button class="g" data-a="del" data-i="' + esc(m.id) + '" aria-label="Delete ' + esc(m.name) + '">Delete</button></div></div>'; }).join('') : '<div class="e">No saved meals yet.</div>';
 }
+function featOf(file, cb) {
+  if (!file || !/^image\//.test(file.type)) { cb(null); return; }
+  var rd = new FileReader(); rd.onerror = function () { cb(null); };
+  rd.onload = function () { var im = new Image(); im.onerror = function () { cb(null); };
+    im.onload = function () { try { var cv = document.createElement('canvas'); cv.width = cv.height = 32; var s = Math.min(im.width, im.height), cx = cv.getContext('2d');
+      cx.drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, 32, 32); cb(C.featFromRGBA(cx.getImageData(0, 0, 32, 32).data, 32, 32)); } catch (e) { cb(null); } };
+    im.src = rd.result; };
+  rd.readAsDataURL(file);
+}
+var PM = [];
+function matchLabel(s) { return s >= 0.9 ? 'close match' : s >= 0.75 ? 'possible match' : 'weak match, please check'; }
+$('pm').addEventListener('change', function () {
+  featOf($('pm').files[0], function (v) {
+    if (!v) { $('pr').innerHTML = '<div class="e">That file could not be read as an image.</div>'; return; }
+    if (!S.refs.length) { $('pr').innerHTML = '<div class="e">No reference photos yet. Open “Teach the app your foods” below and add some first.</div>'; return; }
+    PM = C.rank(v, S.refs, 3);
+    $('pr').innerHTML = PM.map(function (m, i) { var f = byId(m.fid); return f ? '<div class="it"><div>' + th(f) + esc(f.name) + '<br><small>' + Math.max(0, r(m.s * 100)) + '% similar · ' + matchLabel(m.s) + '</small></div><button class="s" data-i="' + i + '">Use</button></div>' : ''; }).join('') + '<div class="note">Matching compares colour and layout only, so look-alike dishes can be confused. Always check before adding.</div>';
+  });
+});
+$('pr').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button[data-i]'); if (!b) return; var m = PM[+b.getAttribute('data-i')]; if (!m) return;
+  $('fq').value = ''; $('fc').value = 'All'; fillFoods(); $('food').value = m.fid; fillUnits('unit', 'food'); prev(); $('qty').focus();
+});
+function addRefs(items, done) {
+  var ok = 0, i = 0;
+  (function next() { if (i >= items.length) { done(ok); return; } var it = items[i++]; featOf(it.file, function (v) { if (v) { S.refs.push({ fid: it.fid, v: v }); ok++; } next(); }); })();
+}
+$('pt').addEventListener('change', function () {
+  var fid = $('food').value, files = Array.prototype.slice.call($('pt').files, 0, 20); if (!fid || !files.length) { $('pn').textContent = 'Select a food under Add food first.'; return; }
+  addRefs(files.map(function (f) { return { file: f, fid: fid }; }), function (n) { $('pt').value = ''; $('pn').textContent = n + ' photo(s) saved for ' + (byId(fid) || {}).name + '.'; save(); render(); });
+});
+$('pf').addEventListener('change', function () {
+  var files = Array.prototype.slice.call($('pf').files, 0, 300).filter(function (f) { return /^image\//.test(f.type); }), foods = allFoods(), items = [], skipped = {};
+  files.forEach(function (f) {
+    var base = f.name.replace(/\.[^.]+$/, '').replace(/[\s_\-]*\d+$/, '').replace(/[_\-]+/g, ' ').trim().toLowerCase(), hit = null; if (!base) return;
+    foods.forEach(function (x) { if (!hit && x.name.toLowerCase() === base) hit = x; }); foods.forEach(function (x) { if (!hit && x.name.toLowerCase().indexOf(base) === 0) hit = x; });
+    if (hit) items.push({ file: f, fid: hit.id }); else skipped[base] = 1;
+  });
+  addRefs(items, function (n) { $('pf').value = ''; var sk = Object.keys(skipped); $('pn').textContent = n + ' photo(s) imported.' + (sk.length ? ' No food found for: ' + sk.slice(0, 8).join(', ') + '.' : ''); save(); render(); });
+});
+function refInfo() { var s = {}; S.refs.forEach(function (q) { s[q.fid] = 1; }); $('ps').textContent = S.refs.length + ' reference photo(s) for ' + Object.keys(s).length + ' food(s).'; }
 $('rs').addEventListener('input', renderLists);
-$('clist').addEventListener('click', function (ev) { var b = ev.target.closest('button[data-i]'); if (!b) return; var id = b.getAttribute('data-i'); S.custom = S.custom.filter(function (f) { return f.id !== id; }); save(); fillFoods(); render(); });
+$('clist').addEventListener('click', function (ev) { var b = ev.target.closest('button[data-i]'); if (!b) return; var id = b.getAttribute('data-i'); S.custom = S.custom.filter(function (f) { return f.id !== id; }); S.refs = S.refs.filter(function (q) { return q.fid !== id; }); save(); fillFoods(); render(); });
 $('rl').addEventListener('click', function (ev) { var b = ev.target.closest('button[data-i]'); if (!b) return; RB.ings.splice(+b.getAttribute('data-i'), 1); render(); });
 $('fl').addEventListener('click', function (ev) {
   var b = ev.target.closest('button[data-i]'); if (!b) return; var id = b.getAttribute('data-i');

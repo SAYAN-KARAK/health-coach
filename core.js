@@ -46,6 +46,31 @@ function recipe(es, servings) {
   if (!es || !es.length) return null; var s = cl(num(servings, 1), 1, 50), t = totals(es);
   return { k: t.k / s, f: t.f / s, p: t.p / s, c: t.c / s, fi: t.fi / s };
 }
+function featFromRGBA(d, w, h) {
+  var G = 4, sums = [], cnt = [], hue = [], br = [0, 0, 0, 0], n = 0, i, x, y;
+  for (i = 0; i < G * G * 3; i++) sums.push(0); for (i = 0; i < G * G; i++) cnt.push(0); for (i = 0; i < 12; i++) hue.push(0);
+  for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+    var o = (y * w + x) * 4, r = d[o] / 255, g = d[o + 1] / 255, b = d[o + 2] / 255, gi = Math.min(G - 1, Math.floor(y * G / h)) * G + Math.min(G - 1, Math.floor(x * G / w));
+    sums[gi * 3] += r; sums[gi * 3 + 1] += g; sums[gi * 3 + 2] += b; cnt[gi]++;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), sat = mx ? (mx - mn) / mx : 0, hh = 0, dd = mx - mn;
+    if (dd) { hh = mx === r ? ((g - b) / dd + 6) % 6 : mx === g ? (b - r) / dd + 2 : (r - g) / dd + 4; hh *= 60; }
+    hue[Math.min(11, Math.floor(hh / 30))] += sat; br[Math.min(3, Math.floor(mx * 4))]++; n++;
+  }
+  var v = [], hs = hue.reduce(function (a, q) { return a + q; }, 0) || 1;
+  for (i = 0; i < G * G; i++) for (var c = 0; c < 3; c++) v.push(cnt[i] ? sums[i * 3 + c] / cnt[i] : 0);
+  hue.forEach(function (q) { v.push(q / hs * 2); }); br.forEach(function (q) { v.push(q / (n || 1) * 2); });
+  return v.map(function (q) { return Math.round(q * 1000) / 1000; });
+}
+function sim(a, b) { /* Pearson correlation of two feature vectors */
+  if (!a || !b || a.length !== b.length || !a.length) return 0;
+  var n = a.length, ma = 0, mb = 0, i; for (i = 0; i < n; i++) { ma += a[i]; mb += b[i]; } ma /= n; mb /= n;
+  var sab = 0, saa = 0, sbb = 0; for (i = 0; i < n; i++) { sab += (a[i] - ma) * (b[i] - mb); saa += (a[i] - ma) * (a[i] - ma); sbb += (b[i] - mb) * (b[i] - mb); }
+  return saa && sbb ? sab / Math.sqrt(saa * sbb) : 0;
+}
+function rank(v, refs, top) {
+  var best = {}; (refs || []).forEach(function (q) { var s = sim(v, q.v); if (!(q.fid in best) || s > best[q.fid]) best[q.fid] = s; });
+  return Object.keys(best).map(function (k) { return { fid: k, s: best[k] }; }).sort(function (a, b) { return b.s - a.s; }).slice(0, top || 3);
+}
 function exKcal(met, min, wt) { return Math.max(0, (met - 1) * wt * min / 60); }
 function totals(log) { return (log || []).reduce(function (a, e) { a.k += e.k; a.f += e.f; a.p += e.p; a.c += e.c; a.fi += e.fi; return a; }, { k: 0, f: 0, p: 0, c: 0, fi: 0 }); }
 function score(pl, t, water, ex) {
@@ -94,6 +119,6 @@ function coach(pl, t, x) {
   if (diff > 50 || t.f > pl.fat) (x.swaps || []).slice(0, 3).forEach(function (s) { out.push({ t: 'info', h: 'Swap idea: ' + s }); });
   return out;
 }
-root.Core = { toBase: toBase, unitsFor: unitsFor, entry: entry, recipe: recipe, clean: clean, plan: plan, bmr: bmr, exKcal: exKcal, totals: totals, score: score, trend: trend, coach: coach };
+root.Core = { featFromRGBA: featFromRGBA, sim: sim, rank: rank, toBase: toBase, unitsFor: unitsFor, entry: entry, recipe: recipe, clean: clean, plan: plan, bmr: bmr, exKcal: exKcal, totals: totals, score: score, trend: trend, coach: coach };
 if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);

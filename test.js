@@ -28,4 +28,9 @@ assert.deepStrictEqual(C.unitsFor(milk), ['serving', 'ml', 'cup']);
 const rc = C.recipe([C.entry(roti, 4, 'pc'), C.entry(rice, 200, 'g')], 2); assert.strictEqual(rc.k, 365); assert.strictEqual(C.recipe([], 2), null);
 require('./foods.js'); assert.ok(window.FOODS.length > 60); window.FOODS.forEach(a => { assert.ok(a.length >= 9 && a[2] > 0 && ['g', 'ml', 'pc', 'cup', 'serving'].includes(a[3]) && a.slice(4, 9).every(v => typeof v === 'number' && v >= 0)); });
 assert.strictEqual(new Set(window.FOODS.map(a => a[0])).size, window.FOODS.length);
+const im = fn => { const d = new Uint8ClampedArray(4096); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const [r, g, b] = fn(x, y), o = (y * 32 + x) * 4; d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255; } return d; };
+const cls = { curry: j => im(() => [200 + j, 110 + j, 30]), salad: j => im((x, y) => (x * 7 + y * 3) % 11 < 2 ? [200, 40, 40] : [40 + j, 160, 50]), rice: j => im((x, y) => (x - 16) ** 2 + (y - 16) ** 2 < 150 ? [240 - j, 235 - j, 225] : [60, 50, 45]) };
+const refs = Object.keys(cls).map(k => ({ fid: k, v: C.featFromRGBA(cls[k](0), 32, 32) }));
+assert.strictEqual(refs[0].v.length, 64); assert.ok(Math.abs(C.sim(refs[1].v, refs[1].v) - 1) < 1e-9); assert.strictEqual(C.sim([1, 2], [1]), 0); assert.strictEqual(C.rank([0], []).length, 0);
+Object.keys(cls).forEach(k => assert.strictEqual(C.rank(C.featFromRGBA(cls[k](12), 32, 32), refs)[0].fid, k));   // matches its own class
 console.log('All core tests passed');

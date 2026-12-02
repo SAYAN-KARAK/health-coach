@@ -69,6 +69,15 @@ select[size]{min-height:132px;padding:4px}.prev{display:flex;gap:10px;align-item
 <div><label for="qty">Amount</label><input id="qty" type="number" min="0" step="any" value="1"></div><div><label for="unit">Unit</label><select id="unit"></select></div></div>
 <button id="add">Add food</button></section>
 
+<section class="card"><h2>Match from photo</h2>
+<label for="pm">Photo of your meal</label><input id="pm" type="file" accept="image/*">
+<div id="pr" aria-live="polite"></div>
+<details><summary>Teach the app your foods</summary>
+<p class="note">Select a food under Add food, then add 2–5 photos of it. Or import a folder of photos named after foods, for example dal_1.jpg, dal_2.jpg.</p>
+<label for="pt">Photos for the selected food</label><input id="pt" type="file" accept="image/*" multiple>
+<label for="pf" style="margin-top:8px">Import a folder of food photos</label><input id="pf" type="file" webkitdirectory multiple>
+<div id="pn" class="note"></div><div id="ps" class="note"></div></details></section>
+
 <section class="card"><h2>Create your own food</h2>
 <div class="row"><div style="grid-column:span 2"><label for="cn">Name</label><input id="cn" maxlength="60"></div><div><label for="cnn">Serving size</label><input id="cnn" type="number" min="0" step="any" value="100"></div>
 <div><label for="cu">Unit</label><select id="cu"><option value="g">grams</option><option value="ml">ml</option><option value="pc">pieces</option><option value="cup">cups</option><option value="serving">1 serving</option></select></div></div>
