@@ -71,6 +71,19 @@ function rank(v, refs, top) {
   var best = {}; (refs || []).forEach(function (q) { var s = sim(v, q.v); if (!(q.fid in best) || s > best[q.fid]) best[q.fid] = s; });
   return Object.keys(best).map(function (k) { return { fid: k, s: best[k] }; }).sort(function (a, b) { return b.s - a.s; }).slice(0, top || 3);
 }
+var NON = /chicken|mutton|lamb|fish|prawn|shrimp|chingri|hilsa|ilish|macher|maach|egg|omelette|dimer|bacon|sausage|feijoada|doro|bratwurst|schnitzel|moussaka|bulgogi|tonkatsu|ceviche|pork|ham |pepperoni|beef|steak|salmon|tuna|turkey|kosha|rogan|shawarma|nuggets|hot dog|tandoori|kathi|satay|teriyaki|bolognese|kung pao/, CHK = /sushi|ramen|bibimbap|burger|biryani|pad thai|tom yum|miso|fried momos|caesar|lasagna|pancake|waffle|brownie|cake|cookie|donut|noodles|shakshuka|pizza|mayonnaise|croissant|crepe|tiramisu|churros|paella|risotto|banh mi|onigiri|laksa|kimchi|jollof/;
+function diet(name) { var n = String(name || '').toLowerCase(); if (NON.test(n)) return 'non'; if (/^(veg|vegetable|paneer|tofu)/.test(n)) return 'veg'; return CHK.test(n) ? 'check' : 'veg'; }
+function grade(f) {
+  var k = f.k || 0, pd = k ? f.p * 100 / k : 0;
+  if (k < 20) return { tag: 'light', label: '🟢 Light', pd: pd };
+  var fp = f.f * 9 / k, s = (f.p * 4 / k >= 0.25 ? 1 : 0) + (fp <= 0.3 ? 1 : 0) + (f.fi * 100 / k >= 2 ? 1 : 0) - (fp > 0.5 ? 1 : 0) - (k > 450 ? 1 : 0);
+  return s >= 2 ? { tag: 'lean', label: '🟢 Lean pick', pd: pd } : s <= -1 ? { tag: 'heavy', label: '🔴 Heavy: enjoy in small portions', pd: pd } : { tag: 'balanced', label: '🟡 Balanced', pd: pd };
+}
+function grams(f, qty, unit) {
+  qty = num(qty, 0); if (!(qty > 0)) return null;
+  if (unit === 'g' || unit === 'ml') return qty; if (unit === 'cup') return f.u === 'ml' ? qty * CUP : null;
+  if (unit === 'serving') return f.u === 'g' || f.u === 'ml' ? qty * f.n : null; return null;
+}
 function exKcal(met, min, wt) { return Math.max(0, (met - 1) * wt * min / 60); }
 function totals(log) { return (log || []).reduce(function (a, e) { a.k += e.k; a.f += e.f; a.p += e.p; a.c += e.c; a.fi += e.fi; return a; }, { k: 0, f: 0, p: 0, c: 0, fi: 0 }); }
 function score(pl, t, water, ex) {
@@ -119,6 +132,6 @@ function coach(pl, t, x) {
   if (diff > 50 || t.f > pl.fat) (x.swaps || []).slice(0, 3).forEach(function (s) { out.push({ t: 'info', h: 'Swap idea: ' + s }); });
   return out;
 }
-root.Core = { featFromRGBA: featFromRGBA, sim: sim, rank: rank, toBase: toBase, unitsFor: unitsFor, entry: entry, recipe: recipe, clean: clean, plan: plan, bmr: bmr, exKcal: exKcal, totals: totals, score: score, trend: trend, coach: coach };
+root.Core = { grams: grams, diet: diet, grade: grade, featFromRGBA: featFromRGBA, sim: sim, rank: rank, toBase: toBase, unitsFor: unitsFor, entry: entry, recipe: recipe, clean: clean, plan: plan, bmr: bmr, exKcal: exKcal, totals: totals, score: score, trend: trend, coach: coach };
 if (typeof module !== 'undefined') module.exports = root.Core;
 })(typeof window !== 'undefined' ? window : globalThis);

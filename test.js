@@ -27,10 +27,16 @@ assert.strictEqual(C.entry(roti, 3, 'pc').k, 300); assert.strictEqual(C.entry(ro
 assert.deepStrictEqual(C.unitsFor(milk), ['serving', 'ml', 'cup']);
 const rc = C.recipe([C.entry(roti, 4, 'pc'), C.entry(rice, 200, 'g')], 2); assert.strictEqual(rc.k, 365); assert.strictEqual(C.recipe([], 2), null);
 require('./foods.js'); assert.ok(window.FOODS.length > 60); window.FOODS.forEach(a => { assert.ok(a.length >= 9 && a[2] > 0 && ['g', 'ml', 'pc', 'cup', 'serving'].includes(a[3]) && a.slice(4, 9).every(v => typeof v === 'number' && v >= 0)); });
-assert.strictEqual(new Set(window.FOODS.map(a => a[0])).size, window.FOODS.length);
+assert.strictEqual(new Set(window.FOODS.map(a => a[0])).size, window.FOODS.length); assert.ok(window.FOODS.length >= 360);
+window.FOODS.filter(a => a[4] >= 50).forEach(a => { const m = a[6] * 4 + a[7] * 4 + a[5] * 9; assert.ok(m >= a[4] * 0.6 && m <= a[4] * 1.5, 'macros do not match calories: ' + a[0]); });
 const im = fn => { const d = new Uint8ClampedArray(4096); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const [r, g, b] = fn(x, y), o = (y * 32 + x) * 4; d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255; } return d; };
 const cls = { curry: j => im(() => [200 + j, 110 + j, 30]), salad: j => im((x, y) => (x * 7 + y * 3) % 11 < 2 ? [200, 40, 40] : [40 + j, 160, 50]), rice: j => im((x, y) => (x - 16) ** 2 + (y - 16) ** 2 < 150 ? [240 - j, 235 - j, 225] : [60, 50, 45]) };
 const refs = Object.keys(cls).map(k => ({ fid: k, v: C.featFromRGBA(cls[k](0), 32, 32) }));
 assert.strictEqual(refs[0].v.length, 64); assert.ok(Math.abs(C.sim(refs[1].v, refs[1].v) - 1) < 1e-9); assert.strictEqual(C.sim([1, 2], [1]), 0); assert.strictEqual(C.rank([0], []).length, 0);
 Object.keys(cls).forEach(k => assert.strictEqual(C.rank(C.featFromRGBA(cls[k](12), 32, 32), refs)[0].fid, k));   // matches its own class
+assert.strictEqual(C.grade({ k: 165, f: 3.6, p: 31, c: 0, fi: 0 }).tag, 'lean'); assert.strictEqual(C.grade({ k: 260, f: 17, p: 4, c: 24, fi: 3 }).tag, 'heavy'); assert.strictEqual(C.grade({ k: 2, f: 0, p: 0, c: 0, fi: 0 }).tag, 'light'); assert.strictEqual(C.grade({ k: 0, f: 0, p: 0, c: 0, fi: 0 }).tag, 'light');
+[['Chicken curry', 'non'], ['Egg curry', 'non'], ['Macher jhol (fish curry)', 'non'], ['Doi maach', 'non'], ['Paneer curry', 'veg'], ['Dal', 'veg'], ['Vegetable biryani', 'veg'], ['Biryani (1 plate)', 'check'], ['Veg manchurian', 'veg'], ['Chicken manchurian', 'non'], ['Sushi roll (6 pieces)', 'check'], ['Egg whites', 'non'], ['Mixed vegetable salad', 'veg'], ['Whey protein shake (1 scoop)', 'veg'], ['Tofu stir-fry', 'veg']].forEach(([n, d]) => assert.strictEqual(C.diet(n), d, n));
+[['Chicken burrito', 'non'], ['Feijoada', 'non'], ['Doro wat', 'non'], ['Moussaka', 'non'], ['Tonkatsu', 'non'], ['Egg (whole, raw)', 'non'], ['Rohu fish (raw)', 'non'], ['Cheese quesadilla', 'veg'], ['Rice (white, raw)', 'veg'], ['Toor dal (raw)', 'veg'], ['Mayonnaise', 'check'], ['Kimchi fried rice', 'check'], ['Paella', 'check'], ['Dal bhat set (Nepali)', 'veg']].forEach(([n, d]) => assert.strictEqual(C.diet(n), d, n));
+const rr = { n: 100, u: 'g' }, ml = { n: 100, u: 'ml' }, pc = { n: 1, u: 'pc' };
+assert.strictEqual(C.grams(rr, 150, 'g'), 150); assert.strictEqual(C.grams(rr, 2, 'serving'), 200); assert.strictEqual(C.grams(ml, 1, 'cup'), 240); assert.strictEqual(C.grams(pc, 2, 'pc'), null); assert.strictEqual(C.grams(rr, -1, 'g'), null);
 console.log('All core tests passed');
